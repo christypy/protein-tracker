@@ -3180,9 +3180,14 @@
     .wkt-tabs button{font-size:13px;padding:9px 2px}
     .wkt-day{font:inherit;font-size:11px;cursor:pointer}
     .wkt-day.sel{outline:2px solid var(--fat);outline-offset:1px}
-      .tpl-bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-    .tpl-chip{display:inline-flex;border:1px solid var(--line);border-radius:999px;background:var(--card)}
-    .tpl-chip button{border:0;background:none;font:inherit;color:var(--ink);padding:8px 12px;cursor:pointer}
+      .tpl-bar{margin-top:10px}
+    .tpl-list{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
+    .tpl-card{position:relative;flex:0 0 168px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+    .tpl-use{display:flex;flex-direction:column;gap:4px;width:100%;height:100%;padding:12px;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+    .tpl-use b{font-size:15px;padding-right:22px}
+    .tpl-use span{font-size:12px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+    .tpl-use em{font-style:normal;font-size:12px;font-weight:700;color:var(--protein-dark);margin-top:4px}
+    .tpl-del{position:absolute;top:4px;right:4px;width:30px;height:30px;border:0;background:none;color:var(--ink);opacity:.4;cursor:pointer}
     .pop-ov{position:fixed;inset:0;z-index:200;background:rgba(43,38,33,.45);display:flex;align-items:center;justify-content:center;padding:16px}
     .pop-box{background:var(--card);color:var(--ink);border-radius:16px;padding:18px;width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px}
     .pop-box h3{margin:0;font-size:16px}
@@ -3372,7 +3377,7 @@
           <div class="sheet-handle"></div>
           <div class="sheet-header" id="pickerSheetHeader">
             <span class="sheet-title">已選 <b id="pickerBatchCount">0</b> 項<span class="sheet-sub" id="pickerBatchSummary"></span></span>
-            <button type="button" class="sheet-toggle" id="pickerSheetToggle">填寫份量 ▴</button>
+            <span style="display:flex;gap:8px;flex:none"><button type="button" class="sheet-toggle" id="pickerCancelBtn">✕ 取消</button><button type="button" class="sheet-toggle" id="pickerSheetToggle">填寫份量 ▴</button></span>
           </div>
           <div class="sheet-body">
             <div class="field" id="batchPersonFieldWrap">
@@ -4153,8 +4158,9 @@
       }
       function defaultPresetId(p) {
         var d = state.settings.goalDays[p] && state.settings.goalDays[p]['default'];
-        if (d && presetById(p, d.presetId)) return d.presetId;
-        return livePresets(p)[0].id;
+        var rest = p === 'A' ? livePresets(p).filter(function (x) { return /(沒|無|不)運動|休息/.test(x.name); })[0] : null;
+        if (d && presetById(p, d.presetId) && (!rest || d.updatedAt > 1798088781324)) return d.presetId;
+        return rest ? rest.id : livePresets(p)[0].id;
       }
       function presetIdFor(p, date) {
         ensureGoalStore();
@@ -6460,6 +6466,7 @@
       }
 
       function renderAll() {
+        if (state.templates) renderTemplates();
         renderDateNav();
         renderHero();
         renderLogList();
@@ -6558,10 +6565,17 @@
       function renderTemplates() {
         var el = document.getElementById('tplBar');
         if (!el) return;
-        el.innerHTML = (state.templates || []).map(function (t) {
-          return '<span class="tpl-chip"><button type="button" data-tpl="' + t.id + '">' + escapeHtml(t.name) + '</button>' +
-            '<button type="button" data-tpl-del="' + t.id + '" aria-label="刪除模板">✕</button></span>';
-        }).join('') || '<span class="hint">還沒有模板。在今日紀錄的「這一餐」下方按「存成模板」即可建立。</span>';
+        var cards = (state.templates || []).map(function (t) {
+          var cal = 0, names = [];
+          t.items.forEach(function (it) {
+            var f = state.foods.find(function (x) { return x.id === it.foodId; });
+            if (f) { names.push(f.name); cal += computeMacros(f, it.grams).cal; }
+          });
+          return '<div class="tpl-card"><button type="button" class="tpl-use" data-tpl="' + t.id + '"><b>' + escapeHtml(t.name) + '</b>' +
+            '<span>' + escapeHtml(names.join('、')) + '</span><em>' + names.length + ' 項，' + Math.round(cal) + ' kcal</em></button>' +
+            '<button type="button" class="tpl-del" data-tpl-del="' + t.id + '" aria-label="刪除模板">✕</button></div>';
+        }).join('');
+        el.innerHTML = cards ? '<p class="chip-field-label">常用餐點</p><div class="tpl-list">' + cards + '</div>' : '';
       }
       async function saveMealAsTemplate(groupId) {
         var logs = state.logs.filter(function (l) { return l.groupId === groupId; });
@@ -6579,7 +6593,17 @@
         var skipped = logs.length - items.length;
         alert('已存成模板「' + name + '」' + (skipped ? '（' + skipped + ' 項手動輸入的品項未包含）' : '') + '，在「新增這一餐」上方點一下就能套用。');
       }
+      function showLogsOnMobile() {
+        var btn = document.getElementById('jumpLogsBtn');
+        if (btn && getComputedStyle(btn).display !== 'none') document.getElementById('logsOverlay').classList.add('open');
+      }
       async function wireExtras() {
+        document.getElementById('pickerCancelBtn').addEventListener('click', function (e) {
+          e.stopPropagation();
+          state.batch = [];
+          renderPickerList();
+          refreshGoalPreview();
+        });
         try { state.templates = JSON.parse(await storeGetRaw('templates')) || []; } catch (e) { state.templates = []; }
         renderTemplates();
         renderRatioControls();
@@ -7416,6 +7440,7 @@
           if (!state.batch.length) return;
           var items = state.batch.slice();
           state.batch = [];
+          showLogsOnMobile();
 
           if (canDualPerson() && state.dualPerson) {
             // 「同時記錄給兩人」：同一份食材清單，拆成兩份分別記到 A、B 身上——
@@ -7630,6 +7655,7 @@
           clearManualForm();
           renderManualBatchList();
           closeManualSheet();
+          showLogsOnMobile();
 
           if (canDualPerson() && state.manualDualPerson) {
             // 手動輸入的品項沒有「食材克數」可以換算，均分模式下直接把每項
