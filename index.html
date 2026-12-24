@@ -3185,6 +3185,7 @@
     .tpl-chip{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--card)}
     .tpl-chip button{border:0;background:none;font:inherit;font-size:13px;font-weight:700;color:var(--ink);padding:6px 4px 6px 12px;cursor:pointer}
     .tpl-chip .tpl-del{font-size:11px;font-weight:400;opacity:.4;padding:6px 10px 6px 6px}
+    .other-notice{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:190;border:0;border-radius:999px;background:var(--ink);color:var(--card);padding:12px 18px;font:inherit;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}
     .pop-ov{position:fixed;inset:0;z-index:200;background:rgba(43,38,33,.45);display:flex;align-items:center;justify-content:center;padding:16px}
     .pop-box{background:var(--card);color:var(--ink);border-radius:16px;padding:18px;width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px}
     .pop-box h3{margin:0;font-size:16px}
@@ -4313,7 +4314,54 @@
         if (data.error) throw new Error(data.error);
         return data;
       }
+      // 所有寫入先存進「待送清單」再依序送出；沒送成功就留著，下次連線補傳
+      var outbox = null, flushing = null, flushTimer = null, waiters = {};
+      async function loadOutbox() {
+        if (outbox) return;
+        var list = [];
+        try { list = JSON.parse(await storeGetRaw('outbox')) || []; } catch (e) { }
+        if (!outbox) outbox = list;
+      }
+      function saveOutbox() { return storeSetRaw('outbox', JSON.stringify(outbox)); }
       async function sheetPost(action, payload) {
+        var op = { k: uid('o'), action: action, payload: JSON.parse(JSON.stringify(payload)) };
+        await loadOutbox();
+        var done = new Promise(function (res, rej) { waiters[op.k] = { res: res, rej: rej }; });
+        outbox.push(op);
+        await saveOutbox();
+        clearTimeout(flushTimer);
+        flushTimer = setTimeout(function () { flushOutbox().catch(function () { }); }, 300);
+        return done;
+      }
+      function flushOutbox() {
+        if (flushing) return flushing.then(flushOutbox);
+        flushing = (async function () {
+          await loadOutbox();
+          while (outbox.length && hasSheet()) {
+            var ops = outbox.slice(0, 40), results;
+            try {
+              try {
+                results = (await rawPost('batch', { ops: ops })).results;
+              } catch (e) {
+                if (e.message.indexOf('unknown action') === -1) throw e;
+                results = [await rawPost(ops[0].action, ops[0].payload)]; // 舊版後端
+                ops = ops.slice(0, 1);
+              }
+            } catch (err) {
+              Object.keys(waiters).forEach(function (k) { waiters[k].rej(err); delete waiters[k]; });
+              throw err;
+            }
+            ops.forEach(function (op, i) {
+              var r = results[i] || {}, w = waiters[op.k];
+              if (w) { if (r.error) w.rej(new Error(r.error)); else w.res(r); delete waiters[op.k]; }
+            });
+            outbox.splice(0, ops.length);
+            await saveOutbox();
+          }
+        })().finally(function () { flushing = null; });
+        return flushing;
+      }
+      async function rawPost(action, payload) {
         var res = await fetch(state.settings.sheetUrl.trim(), {
           method: 'POST',
           body: JSON.stringify({ action: action, payload: payload, token: state.settings.token || '' })
@@ -4623,6 +4671,7 @@
         var dot = document.getElementById('syncDot');
         var label = document.getElementById('syncLabel');
         try {
+          await flushOutbox();
           var data = await sheetGet();
 
           // 每日目標：跨裝置以較新的一邊為準。放在最前面、獨立 try/catch，
@@ -6623,11 +6672,33 @@
         var skipped = logs.length - items.length;
         alert('已存成模板「' + name + '」' + (skipped ? '（' + skipped + ' 項手動輸入的品項未包含）' : '') + '，在「新增這一餐」上方點一下就能套用。');
       }
+      var otherCount = 0, noticeTimer = null;
+      function noticeOther(person) {
+        var el = document.getElementById('otherNotice');
+        if (!el) {
+          el = document.createElement('button');
+          el.type = 'button';
+          el.id = 'otherNotice';
+          el.className = 'other-notice';
+          document.body.appendChild(el);
+        }
+        otherCount++;
+        el.textContent = '已幫 ' + PROFILES[person].name + ' 新增 ' + otherCount + ' 筆，點此查看';
+        el.onclick = function () {
+          var tab = document.querySelector('[data-profile="' + person + '"]');
+          if (tab) tab.click();
+          el.remove(); otherCount = 0;
+          showLogsOnMobile();
+        };
+        clearTimeout(noticeTimer);
+        noticeTimer = setTimeout(function () { el.remove(); otherCount = 0; }, 6000);
+      }
       function showLogsOnMobile() {
         var btn = document.getElementById('jumpLogsBtn');
         if (btn && getComputedStyle(btn).display !== 'none') document.getElementById('logsOverlay').classList.add('open');
       }
       async function wireExtras() {
+        window.addEventListener('online', function () { if (hasSheet()) refreshFromSheet(false); });
         document.getElementById('pickerCancelBtn').addEventListener('click', function (e) {
           e.stopPropagation();
           state.batch = [];
@@ -6808,6 +6879,7 @@
         if (!entry.person) entry.person = activeProfile();
         entry.id = uid('l');
         state.logs.push(entry);
+        if (entry.person !== activeProfile()) noticeOther(entry.person);
         await persistLogsAndRender();
 
         if (hasSheet()) {

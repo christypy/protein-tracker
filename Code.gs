@@ -193,8 +193,21 @@ function doPost(e) {
   if (!isAuthorized(body.token)) {
     return jsonResponse({ error: '驗證失敗：同步密鑰不正確或未提供' });
   }
-  var action = body.action;
-  var payload = body.payload || {};
+  // 一次只處理一個寫入請求，避免兩支手機同時寫入時改錯或刪錯列
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return jsonResponse({ error: '試算表忙碌中，稍後會再試' });
+  try {
+    var payload = body.payload || {};
+    if (body.action === 'batch') {
+      return jsonResponse({ results: (payload.ops || []).map(function (op) { return runAction(op.action, op.payload || {}); }) });
+    }
+    return jsonResponse(runAction(body.action, payload));
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function runAction(action, payload) {
   var result;
   try {
     switch (action) {
@@ -219,7 +232,7 @@ function doPost(e) {
   } catch (err) {
     result = { error: String(err) };
   }
-  return jsonResponse(result);
+  return result;
 }
 
 function jsonResponse(obj) {
