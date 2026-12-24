@@ -3186,6 +3186,11 @@
     .tpl-chip button{border:0;background:none;font:inherit;font-size:13px;font-weight:700;color:var(--ink);padding:6px 4px 6px 12px;cursor:pointer}
     .tpl-chip .tpl-del{font-size:11px;font-weight:400;opacity:.4;padding:6px 10px 6px 6px}
     .other-notice{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:190;border:0;border-radius:999px;background:var(--ink);color:var(--card);padding:12px 18px;font:inherit;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}
+    .sort-row{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}
+    .sort-row span{flex:1;font-size:14px}
+    .sort-row button{width:40px;height:40px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--ink);cursor:pointer}
+    .sort-row button:disabled{opacity:.25}
+    .pop-box{max-height:85vh;overflow-y:auto}
     .pop-ov{position:fixed;inset:0;z-index:200;background:rgba(43,38,33,.45);display:flex;align-items:center;justify-content:center;padding:16px}
     .pop-box{background:var(--card);color:var(--ink);border-radius:16px;padding:18px;width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px}
     .pop-box h3{margin:0;font-size:16px}
@@ -6658,7 +6663,7 @@
           return '<span class="tpl-chip"><button type="button" data-tpl="' + t.id + '">' + escapeHtml(t.name) + '</button>' +
             '<button type="button" class="tpl-del" data-tpl-del="' + t.id + '" aria-label="刪除模板">✕</button></span>';
         }).join('');
-        if (el.innerHTML) el.insertAdjacentHTML('beforeend', '<button type="button" class="tpl-edit">' + (el.classList.contains('editing') ? '完成' : '編輯') + '</button>');
+        if (el.innerHTML) el.insertAdjacentHTML('beforeend', '<button type="button" class="tpl-edit">' + (el.classList.contains('editing') ? '完成' : '編輯') + '</button>' + (el.classList.contains('editing') ? '<span class="hint" style="flex-basis:100%;margin:0">點模板名稱可調整食材順序</span>' : ''));
         else el.classList.remove('editing');
       }
       async function loadTemplates() {
@@ -6690,6 +6695,38 @@
         await saveTemplates();
         renderTemplates();
         for (var i = 0; i < push.length; i++) await pushTemplate(push[i]);
+      }
+      // 編輯模式點模板名稱：用 ↑↓ 調整食材順序
+      async function sortTemplateItems(t) {
+        var items = t.items.slice();
+        function rows() {
+          return items.map(function (it, i) {
+            var f = state.foods.find(function (x) { return x.id === it.foodId; });
+            return '<div class="sort-row"><span>' + escapeHtml(f ? f.name : '（食材已刪除）') + ' <small>' + it.grams + 'g</small></span>' +
+              '<button type="button" data-move="-1" data-at="' + i + '" aria-label="上移"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
+              '<button type="button" data-move="1" data-at="' + i + '" aria-label="下移"' + (i === items.length - 1 ? ' disabled' : '') + '>↓</button></div>';
+          }).join('');
+        }
+        var done = popup('調整「' + t.name + '」的順序', '<div id="sortList">' + rows() + '</div>',
+          [{ label: '儲存順序', primary: true, get: function () { return items; } }]);
+        var list = document.getElementById('sortList');
+        list.addEventListener('click', function (e) {
+          var btn = e.target.closest('[data-move]');
+          if (!btn) return;
+          var i = Number(btn.getAttribute('data-at')), j = i + Number(btn.getAttribute('data-move'));
+          var tmp = items[i]; items[i] = items[j]; items[j] = tmp;
+          list.innerHTML = rows();
+        });
+        var result = await done;
+        if (!result) return;
+        // 等待期間可能同步過，重新找一次目前的模板
+        var cur = state.templates.find(function (x) { return x.id === t.id; });
+        if (!cur || cur.deleted) return;
+        cur.items = result;
+        cur.updatedAt = Date.now();
+        await saveTemplates();
+        renderTemplates();
+        pushTemplate(cur);
       }
       async function removeTemplate(t) {
         t.deleted = true;
@@ -6791,6 +6828,7 @@
             await removeTemplate(t);
             return;
           }
+          if (this.classList.contains('editing')) { sortTemplateItems(t); return; }
           if (state.batch.length && !confirm('目前已選的食材會換成模板內容，繼續嗎？')) return;
           state.batch = [];
           t.items.forEach(function (it) {
