@@ -3190,6 +3190,22 @@
     .pop-box{background:var(--card);color:var(--ink);border-radius:16px;padding:18px;width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px}
     .pop-box h3{margin:0;font-size:16px}
     .pop-row{display:flex;gap:8px}.pop-row .btn{flex:1}
+    .tpl-chip button{min-height:40px;padding-right:12px}
+    .tpl-chip .tpl-del{display:none;min-width:40px;font-size:14px;opacity:1;color:var(--danger)}
+    .tpl-bar.editing .tpl-del{display:block}
+    .tpl-edit{border:0;background:none;font:inherit;font-size:12px;color:var(--ink-soft);text-decoration:underline;min-height:40px;padding:0 8px;cursor:pointer}
+    .btn.btn-danger-solid{background:var(--danger);color:#fff;border-color:var(--danger)}
+    /* 次要文字放大加深 */
+    .log-item .log-time,.log-item .log-main .sub{font-size:13px;color:var(--ink);opacity:.75}
+    /* 營養數字固定欄寬、上下對齊 */
+    .log-macros{font-variant-numeric:tabular-nums}
+    .log-macros span{display:inline-block;text-align:right;white-space:nowrap}
+    .log-macros .k{min-width:4.6em}
+    .log-macros .p,.log-macros .f,.log-macros .s{min-width:3.4em}
+    /* 存成模板較明顯，拆散較淡 */
+    .meal-sub-actions{align-items:center;gap:12px}
+    .meal-sub-actions .btn-mini[data-ungroup]{opacity:.7;font-weight:400;min-height:36px}
+    .meal-sub-actions .btn-mini[data-save-tpl]{text-decoration:none;border:1px solid var(--line);color:var(--ink);min-height:36px;padding:6px 14px}
 </style>
 </head>
 
@@ -6543,7 +6559,7 @@
           var ov = document.createElement('div');
           ov.className = 'pop-ov';
           ov.innerHTML = '<div class="pop-box" role="dialog" aria-modal="true"><h3>' + escapeHtml(title) + '</h3>' + body +
-            buttons.map(function (b, i) { return '<button type="button" class="btn ' + (b.primary ? 'btn-primary' : 'btn-ghost') + '" data-i="' + i + '">' + escapeHtml(b.label) + '</button>'; }).join('') +
+            buttons.map(function (b, i) { return '<button type="button" class="btn ' + (b.danger ? 'btn-danger-solid' : b.primary ? 'btn-primary' : 'btn-ghost') + '" data-i="' + i + '">' + escapeHtml(b.label) + '</button>'; }).join('') +
             '<button type="button" class="btn btn-ghost" data-i="-1">取消</button></div>';
           ov.addEventListener('click', function (e) {
             var dayBtn = e.target.closest('[data-day]');
@@ -6575,7 +6591,7 @@
         var others = all.filter(function (id) { return ids.indexOf(id) === -1; });
         if (!others.length) return ids;
         function who(id) { var l = state.logs.find(function (x) { return x.id === id; }); return PROFILES[(l && l.person) || 'A'].name; }
-        function opt(label, list, primary) { return { label: label, primary: primary, get: function () { return list; } }; }
+        function opt(label, list, primary) { return { label: label, danger: primary, get: function () { return list; } }; }
         return popup('這是兩人分的食物，要刪除誰的？', '', [
           opt('只刪 ' + who(ids[0]) + ' 的（' + ids.length + ' 筆）', ids),
           opt('只刪 ' + who(others[0]) + ' 的（' + others.length + ' 筆）', others),
@@ -6616,6 +6632,8 @@
           return '<span class="tpl-chip"><button type="button" data-tpl="' + t.id + '">' + escapeHtml(t.name) + '</button>' +
             '<button type="button" class="tpl-del" data-tpl-del="' + t.id + '" aria-label="刪除模板">✕</button></span>';
         }).join('');
+        if (el.innerHTML) el.insertAdjacentHTML('beforeend', '<button type="button" class="tpl-edit">' + (el.classList.contains('editing') ? '完成' : '編輯') + '</button>');
+        else el.classList.remove('editing');
       }
       async function loadTemplates() {
         if (state.templates) return;
@@ -6720,6 +6738,7 @@
           refreshGoalPreview();
         });
         document.getElementById('tplBar').addEventListener('click', async function (e) {
+          if (e.target.closest('.tpl-edit')) { this.classList.toggle('editing'); renderTemplates(); return; }
           var del = e.target.closest('[data-tpl-del]');
           var use = e.target.closest('[data-tpl]');
           var id = del ? del.getAttribute('data-tpl-del') : use && use.getAttribute('data-tpl');
