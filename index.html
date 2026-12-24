@@ -3465,6 +3465,11 @@
           </div>
 
           <div class="row" style="margin-top:8px;">
+            <div class="field"><label>每份克數 (g，選填)</label><input type="number" id="manualBase" min="0" step="any" placeholder="例如 100"></div>
+            <div class="field"><label>份數</label><input type="number" id="manualQty" min="0" step="any" placeholder="1"></div>
+          </div>
+          <p class="hint" id="manualCalcHint" style="margin:4px 0 0;">下面填「一份」的營養，系統會乘上份數。</p>
+          <div class="row" style="margin-top:8px;">
             <div class="field">
               <label>熱量 (kcal，選填)</label>
               <input type="number" id="manualCal" min="0" step="1">
@@ -3590,6 +3595,7 @@
           <div class="row" id="leGramsRow" style="margin-top:8px;display:none;">
             <div class="field"><label>克數 (g)</label><input type="number" id="leGrams" min="0" step="any"></div>
           </div>
+          <div id="leSplitBox"></div>
           <p class="hint" id="leLockedHint" style="display:none;margin:6px 0 0;">
             這筆紀錄連結食材庫，只能調整克數，熱量／蛋白質／脂肪／糖會自動換算。如需調整食材本身的營養數值，請到「新增這一餐」→「管理食材」修改。</p>
           <div class="row" style="margin-top:8px;">
@@ -7641,11 +7647,16 @@
         var sugar = Number(document.getElementById('manualSugar').value) || 0;
         var calInput = document.getElementById('manualCal').value;
         var cal = calInput !== '' ? Number(calInput) : estimateCalories(protein, fat, sugar);
-        return { name: name, protein: round1(protein), fat: round1(fat), sugar: round1(sugar), cal: Math.round(cal), grams: null };
+        var q = Number(document.getElementById('manualQty').value) || 1;
+        var base = Number(document.getElementById('manualBase').value) || 0;
+        return { name: name, protein: round1(protein * q), fat: round1(fat * q), sugar: round1(sugar * q), cal: Math.round(cal * q), grams: base > 0 ? round1(base * q) : null };
       }
 
       function clearManualForm() {
         document.getElementById('manualName').value = '';
+        document.getElementById('manualBase').value = '';
+        document.getElementById('manualQty').value = '';
+        document.getElementById('manualCalcHint').textContent = '下面填「一份」的營養，系統會乘上份數。';
         document.getElementById('manualProtein').value = '';
         document.getElementById('manualFat').value = '';
         document.getElementById('manualSugar').value = '';
@@ -7733,8 +7744,14 @@
         }
 
         // 表單邊填邊更新「今日目標」預覽，不用等按下「加入清單／加入紀錄」。
-        ['manualProtein', 'manualFat', 'manualSugar', 'manualCal'].forEach(function (id) {
-          document.getElementById(id).addEventListener('input', refreshGoalPreview);
+        ['manualProtein', 'manualFat', 'manualSugar', 'manualCal', 'manualBase', 'manualQty'].forEach(function (id) {
+          document.getElementById(id).addEventListener('input', function () {
+            var e = readManualFormEntry();
+            document.getElementById('manualCalcHint').textContent = e
+              ? '換算後：' + (e.grams ? e.grams + 'g，' : '') + e.cal + ' kcal · P ' + e.protein + ' · F ' + e.fat + ' · 糖 ' + e.sugar
+              : '下面填「一份」的營養，系統會乘上份數。';
+            refreshGoalPreview();
+          });
         });
 
         refreshGoalPreview();
@@ -8136,7 +8153,48 @@
         closeManualSheet();
         closeMealGroupEdit();
         closeWorkoutSheets();
+        renderLeSplit(log);
         document.getElementById('logEditBox').style.display = 'flex';
+      }
+
+      // 兩人分的紀錄：固定兩人合計，用比例或我的克數重新分配
+      function renderLeSplit(log) {
+        var box = document.getElementById('leSplitBox');
+        state.leK = null;
+        box.innerHTML = '';
+        var other = log.pairId && state.logs.find(function (l) { return l.pairId === log.pairId && l.id !== log.id; });
+        if (!other) return;
+        function sum(k) { return (Number(log[k]) || 0) + (Number(other[k]) || 0); }
+        var total = { grams: sum('grams'), protein: sum('protein'), fat: sum('fat'), sugar: sum('sugar'), cal: sum('cal') };
+        var mine = PROFILES[log.person || 'A'].name, theirs = PROFILES[other.person || 'B'].name;
+        box.innerHTML = '<div class="row" style="margin-top:8px;"><div class="field"><label>比例（' + escapeHtml(mine + '：' + theirs) + '）</label><select id="leRatio">' +
+          ['', '1:1', '1:2', '2:1', '1:3', '3:1', '2:3', '3:2'].map(function (v) { return '<option value="' + v + '">' + (v || '維持目前') + '</option>'; }).join('') +
+          '</select></div>' + (total.grams > 0 ? '<div class="field"><label>' + escapeHtml(mine) + ' 吃幾克</label><input type="number" id="leShareG" min="0" step="any" value="' + (log.grams || '') + '"></div>' : '') +
+          '</div><p class="hint" id="leSplitHint" style="margin:4px 0 0;">兩人合計' + (total.grams > 0 ? ' ' + round1(total.grams) + 'g' : '') + '，改比例或克數後按「儲存修改」。</p>';
+        function apply(r) {
+          if (!(r > 0 && r < 1)) { state.leK = null; return; }
+          state.leK = (1 - r) / r;
+          state.leGramsShare = total.grams > 0 ? round1(total.grams * r) : null;
+          if (log.foodId && state.leGramsShare) {
+            var g = document.getElementById('leGrams');
+            g.value = state.leGramsShare;
+            g.dispatchEvent(new Event('input'));
+          } else {
+            [['leProtein', 'protein'], ['leFat', 'fat'], ['leSugar', 'sugar'], ['leCal', 'cal']].forEach(function (x) {
+              document.getElementById(x[0]).value = round1(total[x[1]] * r);
+            });
+          }
+          var shareInput = document.getElementById('leShareG');
+          if (shareInput && document.activeElement !== shareInput) shareInput.value = state.leGramsShare;
+          document.getElementById('leSplitHint').textContent = mine + ' ' + (total.grams > 0 ? state.leGramsShare + 'g' : Math.round(r * 100) + '%') +
+            '，' + theirs + ' ' + (total.grams > 0 ? round1(total.grams - state.leGramsShare) + 'g' : Math.round((1 - r) * 100) + '%');
+        }
+        document.getElementById('leRatio').addEventListener('change', function () {
+          var m = this.value.split(':').map(Number);
+          apply(m[0] / (m[0] + m[1]));
+        });
+        var share = document.getElementById('leShareG');
+        if (share) share.addEventListener('input', function () { apply(Number(this.value) / total.grams); });
       }
 
       function clearLogEditForm() {
@@ -8247,7 +8305,8 @@
       }
 
       function wireLogEditForm() {
-        document.getElementById('leGrams').addEventListener('input', function () {
+        document.getElementById('leGrams').addEventListener('input', function (ev) {
+          if (ev.isTrusted) state.leK = null; // 直接改克數：對方照原比例跟著調整
           if (!state.editingLogId) return;
           var log = state.logs.find(function (l) { return l.id === state.editingLogId; });
           if (!log || !log.foodId) return;
@@ -8349,14 +8408,16 @@
           var newDate = document.getElementById('leDate').value;
           if (!newDate) { alert('請選擇日期'); return; }
           var newPerson = document.getElementById('lePerson').value || 'A';
-          var pairedLog = String(log.pairId || '').indexOf('p_') === 0 ? state.logs.find(function (l) { return l.pairId === log.pairId && l.id !== log.id; }) : null;
+          var pairedLog = log.pairId && (state.leK != null || String(log.pairId).indexOf('p_') === 0) ? state.logs.find(function (l) { return l.pairId === log.pairId && l.id !== log.id; }) : null;
           var k = 1;
           if (pairedLog) {
             var key = ['grams', 'cal', 'protein'].filter(function (x) { return Number(log[x]) > 0; })[0];
             if (key) k = (Number(pairedLog[key]) || 0) / Number(log[key]);
           }
+          if (state.leK != null) k = state.leK;
           log.date = newDate;
           log.person = newPerson;
+          if (state.leK != null && !isLinked && state.leGramsShare) log.grams = state.leGramsShare;
 
           if (isLinked) {
             var g = Number(document.getElementById('leGrams').value);
