@@ -210,6 +210,7 @@ function doPost(e) {
       case 'saveGoals': result = saveGoals(payload); break;
       case 'saveGoalPreset': result = saveGoalPreset(payload); break;
       case 'setGoalDay': result = setGoalDay(payload); break;
+      case 'saveTemplate': result = saveTemplate(payload); break;
       case 'addMed': result = addMed(payload); break;
       case 'updateMed': result = updateMed(payload); break;
       case 'deleteMed': result = deleteMed(payload); break;
@@ -492,7 +493,8 @@ function getData() {
     goals: readGoals(),
     // 【v25 新增】目標方案與「每天用哪個方案」。
     goalPresets: readGoalPresets(),
-    goalDays: readGoalDays()
+    goalDays: readGoalDays(),
+    templates: readTemplates()
   };
 }
 
@@ -1179,6 +1181,45 @@ function setGoalDay(payload) {
     person: person,
     date: date,
     presetId: payload.presetId ? String(payload.presetId) : '',
+    updatedAt: Number(payload.updatedAt) || new Date().getTime()
+  });
+  SpreadsheetApp.flush();
+  return { success: true };
+}
+
+// ---------- templates（餐點模板） ----------
+
+var TEMPLATES_HEADERS = ['id', 'name', 'items', 'deleted', 'updatedAt'];
+
+function readTemplates() {
+  var sheet = getSheet('Templates', TEMPLATES_HEADERS);
+  var map = headerIndexMap(sheet);
+  var rows = sheet.getDataRange().getValues();
+  var list = [];
+  for (var i = 1; i < rows.length; i++) {
+    var r = rows[i];
+    if (!r[map['id']]) continue;
+    var items = [];
+    try { items = JSON.parse(r[map['items']] || '[]'); } catch (err) {}
+    list.push({
+      id: String(r[map['id']]),
+      name: String(r[map['name']]),
+      items: items,
+      deleted: String(r[map['deleted']]).toLowerCase() === 'true',
+      updatedAt: Number(r[map['updatedAt']]) || 0
+    });
+  }
+  return list;
+}
+
+// upsert；刪除＝deleted 設為 TRUE，其他裝置才同步得到。
+function saveTemplate(payload) {
+  if (!payload || !payload.id) return { error: 'missing id' };
+  upsertRowByHeader(getSheet('Templates', TEMPLATES_HEADERS), TEMPLATES_HEADERS, 'id', {
+    id: String(payload.id),
+    name: String(payload.name || '模板'),
+    items: JSON.stringify(payload.items || []),
+    deleted: payload.deleted === true,
     updatedAt: Number(payload.updatedAt) || new Date().getTime()
   });
   SpreadsheetApp.flush();
