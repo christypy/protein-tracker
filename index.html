@@ -5152,7 +5152,7 @@
           if (!food || !bi.grams) return;
           if (state.dualPerson) {
             if (state.dualMode === 'even') {
-              var sp = splitAmount(bi.grams);
+              var sp = splitItem(bi);
               add(a, computeMacros(food, sp[0])); add(b, computeMacros(food, sp[1]));
             } else {
               var gA = bi.grams;
@@ -6364,7 +6364,7 @@
             if (note) {
               var pA = PROFILES[activeProfile()].name, pB = PROFILES[otherProfile()].name;
               if (state.dualMode === 'even') {
-                var sp = splitAmount(b.grams);
+                var sp = splitItem(b);
                 note.textContent = pA + ' ' + sp[0] + 'g（' + computeMacros(food, sp[0]).cal + 'kcal）／' + pB + ' ' + sp[1] + 'g（' + computeMacros(food, sp[1]).cal + 'kcal）';
               } else {
                 var gB = (b.gramsB !== undefined && b.gramsB !== null) ? b.gramsB : b.grams;
@@ -6504,7 +6504,7 @@
           var noteHtml = '';
 
           if (dual && dualMode === 'even') {
-            var sp = splitAmount(b.grams);
+            var sp = splitItem(b);
             noteHtml = '<p class="dual-split-note">' + pA + ' ' + sp[0] + 'g（' + computeMacros(food, sp[0]).cal + 'kcal）／' + pB + ' ' + sp[1] + 'g（' + computeMacros(food, sp[1]).cal + 'kcal）' + '</p>';
           } else if (dual && dualMode === 'custom') {
             var gramsB = (b.gramsB !== undefined && b.gramsB !== null) ? b.gramsB : b.grams;
@@ -6515,7 +6515,9 @@
           }
 
           return '<div class="bx-row" data-batch-row="' + id + '">' +
-            head + qtyLines + noteHtml +
+            head + qtyLines + noteHtml + (state.dualPerson && state.dualMode === 'even' && canDualPerson()
+              ? '<div class="field"><label>' + escapeHtml(PROFILES[activeProfile()].name) + ' 吃幾克（選填，其餘給 ' + escapeHtml(PROFILES[otherProfile()].name) + '）</label><input type="number" min="0" step="any" data-share="' + id + '" value="' + (b.shareA != null ? b.shareA : '') + '" placeholder="依比例"></div>'
+              : '') +
             '</div>';
         }).join('');
         document.getElementById('batchAddBtn').textContent = dual
@@ -6606,6 +6608,17 @@
       }
 
       // ---------- 兩人比例 ----------
+      // 有指定「我吃幾克」的品項用克數，其他照比例
+      function splitItem(it) {
+        var total = Number(it.grams) || 0;
+        if (it.shareA == null) return splitAmount(total);
+        var a = round1(Math.min(it.shareA, total));
+        return [a, round1(total - a)];
+      }
+      function manualTotalGrams() {
+        var cur = readManualFormEntry();
+        return round1(state.manualBatch.concat(cur ? [cur] : []).reduce(function (n, it) { return n + (it.grams || 0); }, 0));
+      }
       function splitAmount(total) {
         var r = state.split || [1, 1];
         var a = round1((Number(total) || 0) * r[0] / (r[0] + r[1]));
@@ -6625,7 +6638,9 @@
           if (!box) return;
           var wrap = box.querySelector('.ratio-wrap');
           if (!wrap) { wrap = document.createElement('div'); wrap.className = 'ratio-wrap'; box.appendChild(wrap); }
-          wrap.innerHTML = x[1] && canDualPerson() ? ratioSelectHtml() : '';
+          wrap.innerHTML = x[1] && canDualPerson() ? ratioSelectHtml() + (x[0] === 'manualDualPersonBox'
+            ? '<div class="field"><label>' + escapeHtml(PROFILES[activeProfile()].name) + ' 吃幾克（其餘給 ' + escapeHtml(PROFILES[otherProfile()].name) + '）</label><input type="number" min="0" step="any" data-manual-share placeholder="需先填每份克數"></div>'
+            : '') : '';
         });
       }
 
@@ -6734,11 +6749,27 @@
         renderRatioControls();
         document.addEventListener('change', function (e) {
           if (e.target.id === 'manualDualPersonToggle') { renderRatioControls(); return; }
+          if (e.target.matches('[data-share]')) {
+            var item = state.batch.find(function (b) { return String(b.foodId) === e.target.getAttribute('data-share'); });
+            if (item) item.shareA = e.target.value === '' ? null : Math.max(0, Number(e.target.value));
+            renderBatchList();
+            refreshGoalPreview();
+            return;
+          }
+          if (e.target.matches('[data-manual-share]')) {
+            var g = Number(e.target.value), total = manualTotalGrams();
+            if (!(g > 0 && g < total)) { alert(total ? '請填 0 到 ' + total + 'g 之間的克數' : '請先填「每份克數」，才能用克數分配'); return; }
+            state.split = [g, round1(total - g)];
+            var sel = document.querySelector('#manualDualPersonBox [data-ratio]');
+            sel.add(new Option(state.split.join(':'), state.split.join(':'), true, true));
+            refreshGoalPreview();
+            return;
+          }
           if (!e.target.matches('[data-ratio]')) return;
           var v = e.target.value;
           if (v === 'custom') v = prompt('輸入比例，例如 2:5', (state.split || [1, 1]).join(':')) || '';
           var m = v.split(/[:：]/).map(Number);
-          if (m.length === 2 && m[0] > 0 && m[1] > 0) state.split = m;
+          if (m.length === 2 && m[0] > 0 && m[1] > 0) { state.split = m; state.batch.forEach(function (b) { b.shareA = null; }); }
           renderBatchList();
           renderRatioControls();
           refreshGoalPreview();
@@ -7581,7 +7612,7 @@
               if (!food) continue;
               var gA, gB;
               if (dualMode === 'even') {
-                var sp = splitAmount(it.grams);
+                var sp = splitItem(it);
                 gA = sp[0]; gB = sp[1];
               } else {
                 gA = it.grams;
