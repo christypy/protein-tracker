@@ -3370,6 +3370,7 @@
         <div id="foodManagePane">
           <div class="list-toolbar">
             <button type="button" class="btn btn-primary" id="foodAddOpenBtn" style="margin-right:auto;">＋ 新增食材</button>
+            <button type="button" class="tool-btn" id="catEditBtn">編輯類別</button>
             <button type="button" class="tool-btn" id="foodDeleteToggle">批次刪除</button>
           </div>
           <div class="select-bar" id="foodSelectBar" style="display:none;">
@@ -6056,6 +6057,44 @@
         return cats;
       }
 
+      async function editCategoryNames() {
+        var cats = usedCategories();
+        if (!cats.length) { alert('目前還沒有任何類別'); return; }
+        var body = '<p class="hint" style="margin:0">直接改名稱。改成另一個已有的名稱，兩類會合併。</p>' + cats.map(function (c, i) {
+          var locked = SNACK_CATEGORIES.indexOf(c) > -1;
+          return '<div class="field"><input type="text" data-cat-i="' + i + '" value="' + escapeHtml(c) + '"' + (locked ? ' disabled' : '') + '>' +
+            (locked ? '<p class="hint" style="margin:2px 0 0">「現在可以吃什麼」會用到這個名稱，不能改</p>' : '') + '</div>';
+        }).join('');
+        var map = await popup('編輯類別名稱', body, [{ label: '儲存', primary: true, get: function (ov) {
+          var out = {};
+          ov.querySelectorAll('[data-cat-i]').forEach(function (el) {
+            var from = cats[Number(el.getAttribute('data-cat-i'))];
+            var to = el.value.replace(/[、,，]/g, ' ').trim();
+            if (to && to !== from) out[from] = to;
+          });
+          return out;
+        } }]);
+        if (!map || !Object.keys(map).length) return;
+        function rename(c) { return Object.prototype.hasOwnProperty.call(map, c) ? map[c] : c; }
+        var merged = Object.keys(map).filter(function (k) { return cats.indexOf(map[k]) > -1; });
+        if (merged.length && !confirm('「' + merged.join('、') + '」會併入已有的類別，確定嗎？')) return;
+        var changed = [];
+        state.foods.forEach(function (f) {
+          var old = foodCategories(f);
+          if (!old.some(function (c) { return rename(c) !== c; })) return;
+          setFoodCategories(f, old.map(rename).filter(function (c, i, a) { return a.indexOf(c) === i; }));
+          changed.push(f);
+        });
+        state.foodCategoryFilter = rename(state.foodCategoryFilter);
+        state.pickerCategoryFilter = rename(state.pickerCategoryFilter);
+        await persistFoodsAndRender();
+        renderPickerCategoryChips();
+        renderPickerList();
+        if (hasSheet()) changed.forEach(function (f) {
+          sheetPost('updateFood', f).catch(function (e) { setSheetStatus('類別尚未同步，下次連線會補傳：' + e.message, 'err'); });
+        });
+      }
+
       function renderFoodCategoryChips() {
         var wrap = document.getElementById('foodCategoryChips');
         if (!wrap) return;
@@ -6783,6 +6822,7 @@
         if (btn && getComputedStyle(btn).display !== 'none') document.getElementById('logsOverlay').classList.add('open');
       }
       async function wireExtras() {
+        document.getElementById('catEditBtn').addEventListener('click', editCategoryNames);
         window.addEventListener('online', function () { if (hasSheet()) refreshFromSheet(false); });
         document.getElementById('pickerCancelBtn').addEventListener('click', function (e) {
           e.stopPropagation();
