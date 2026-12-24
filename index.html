@@ -3191,6 +3191,8 @@
     .sort-row button{width:40px;height:40px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--ink);cursor:pointer}
     .sort-row button:disabled{opacity:.25}
     .pop-box{max-height:85vh;overflow-y:auto}
+    .bx-move{flex:none;width:36px;height:36px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--ink);cursor:pointer;margin-right:4px}
+    .bx-move:disabled{opacity:.25}
     .pop-ov{position:fixed;inset:0;z-index:200;background:rgba(43,38,33,.45);display:flex;align-items:center;justify-content:center;padding:16px}
     .pop-box{background:var(--card);color:var(--ink);border-radius:16px;padding:18px;width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px}
     .pop-box h3{margin:0;font-size:16px}
@@ -6490,6 +6492,8 @@
             '<div class="bx-meta"><span>整包共 ' + round1(totalServings) + ' 份 · 一份 ' + base + 'g</span>' +
             '<span class="bx-preview" data-batch-preview="' + id + '">P' + m.protein + ' F' + m.fat + ' S' + m.sugar + ' · ' + m.cal + 'kcal</span></div>' +
             '</div>' +
+            '<button type="button" class="bx-move" data-batch-move="-1" data-id="' + id + '" aria-label="上移 ' + name + '"' + (state.batch.indexOf(b) === 0 ? ' disabled' : '') + '>↑</button>' +
+            '<button type="button" class="bx-move" data-batch-move="1" data-id="' + id + '" aria-label="下移 ' + name + '"' + (state.batch.indexOf(b) === state.batch.length - 1 ? ' disabled' : '') + '>↓</button>' +
             '<button type="button" class="bx-remove" data-batch-remove="' + id + '" aria-label="移除 ' + name + '">✕</button>' +
             '</div>';
 
@@ -7602,6 +7606,16 @@
         }
 
         document.getElementById('batchList').addEventListener('click', function (e) {
+          var mv = e.target.closest('[data-batch-move]');
+          if (mv) {
+            var from = state.batch.findIndex(function (b) { return String(b.foodId) === mv.getAttribute('data-id'); });
+            var to = from + Number(mv.getAttribute('data-batch-move'));
+            if (from < 0 || to < 0 || to >= state.batch.length) return;
+            state.batch.splice(to, 0, state.batch.splice(from, 1)[0]);
+            state.pickerLastAddedId = null;
+            renderBatchList();
+            return;
+          }
           var rm = e.target.closest('[data-batch-remove]');
           if (rm) {
             var rmId = rm.getAttribute('data-batch-remove');
