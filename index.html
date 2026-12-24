@@ -3180,7 +3180,14 @@
     .wkt-tabs button{font-size:13px;padding:9px 2px}
     .wkt-day{font:inherit;font-size:11px;cursor:pointer}
     .wkt-day.sel{outline:2px solid var(--fat);outline-offset:1px}
-  </style>
+      .tpl-bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+    .tpl-chip{display:inline-flex;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+    .tpl-chip button{border:0;background:none;font:inherit;color:var(--ink);padding:8px 12px;cursor:pointer}
+    .pop-ov{position:fixed;inset:0;z-index:200;background:rgba(43,38,33,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+    .pop-box{background:var(--card);color:var(--ink);border-radius:16px;padding:18px;width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px}
+    .pop-box h3{margin:0;font-size:16px}
+    .pop-row{display:flex;gap:8px}.pop-row .btn{flex:1}
+</style>
 </head>
 
 <body>
@@ -3322,6 +3329,7 @@
           <button type="button" class="qty-mode-btn active" data-food-mode="pick">選食材</button>
           <button type="button" class="qty-mode-btn" data-food-mode="manage">管理食材</button>
         </div>
+        <div class="tpl-bar" id="tplBar"></div>
         <p class="hint" id="pickerHint" style="margin-top:10px;">從食材庫挑選，輸入攝取的份數或克數（g）皆可；也可以按右上角「手動輸入」直接填蛋白質、脂肪與糖（Sugar）。</p>
 
         <div class="search-wrap">
@@ -3377,7 +3385,7 @@
                 <span>同時記錄給兩人</span>
               </label>
               <div class="qty-mode-chips dual-mode-chips" id="dualModeChips" style="display:none;">
-                <button type="button" class="qty-mode-btn active" data-dual-mode="even">兩人均分</button>
+                <button type="button" class="qty-mode-btn active" data-dual-mode="even">按比例分</button>
                 <button type="button" class="qty-mode-btn" data-dual-mode="custom">各自不同份量</button>
               </div>
               <p class="dual-split-note" id="dualModeHint" style="display:none;"></p>
@@ -5069,9 +5077,8 @@
           if (!food || !bi.grams) return;
           if (state.dualPerson) {
             if (state.dualMode === 'even') {
-              var half = round1((bi.grams || 0) / 2);
-              var mh = computeMacros(food, half);
-              add(a, mh); add(b, mh);
+              var sp = splitAmount(bi.grams);
+              add(a, computeMacros(food, sp[0])); add(b, computeMacros(food, sp[1]));
             } else {
               var gA = bi.grams;
               var gB = (bi.gramsB !== undefined && bi.gramsB !== null) ? bi.gramsB : bi.grams;
@@ -5092,8 +5099,8 @@
         }
         manualItems.forEach(function (it) {
           if (state.manualDualPerson) {
-            var half2 = { protein: (Number(it.protein) || 0) / 2, fat: (Number(it.fat) || 0) / 2, sugar: (Number(it.sugar) || 0) / 2, cal: (Number(it.cal) || 0) / 2 };
-            add(a, half2); add(b, half2);
+            var part = function (k) { var r = state.split || [1, 1], q = r[k] / (r[0] + r[1]); return { protein: (Number(it.protein) || 0) * q, fat: (Number(it.fat) || 0) * q, sugar: (Number(it.sugar) || 0) * q, cal: (Number(it.cal) || 0) * q }; };
+            add(a, part(0)); add(b, part(1));
           } else {
             add(a, it);
           }
@@ -5513,7 +5520,8 @@
         var subList = expanded
           ? '<div class="meal-sub-list">' + items.map(function (l) { return renderLogRow(l, 'sub-item'); }).join('') +
             (selection ? '' : '<div class="meal-sub-actions">' +
-              '<button type="button" class="btn-mini cancel" data-ungroup="' + escapeHtml(groupId) + '">拆散這一餐</button></div>') +
+              '<button type="button" class="btn-mini cancel" data-ungroup="' + escapeHtml(groupId) + '">拆散這一餐</button>' +
+              '<button type="button" class="btn-mini confirm" data-save-tpl="' + escapeHtml(groupId) + '">存成模板</button></div>') +
             '</div>'
           : '';
 
@@ -6219,11 +6227,12 @@
           hint.style.display = 'block';
           var pA = PROFILES[activeProfile()].name, pB = PROFILES[otherProfile()].name;
           hint.textContent = (state.dualMode === 'even')
-            ? ('填入的份數／克數會當成「兩人合計」，送出時自動對半分給 ' + pA + ' 與 ' + pB + '。')
+            ? ('填入的份數／克數當成「兩人合計」，送出時依下方比例分給 ' + pA + ' 與 ' + pB + '。')
             : ('可以分別填入 ' + pA + ' 與 ' + pB + ' 各自要吃的份量，食材內容一樣，份量各自獨立調整。');
         } else {
           hint.style.display = 'none';
         }
+        renderRatioControls();
       }
 
       // ---------- 新增這一餐（手機友善版）的共用小工具 ----------
@@ -6280,9 +6289,8 @@
             if (note) {
               var pA = PROFILES[activeProfile()].name, pB = PROFILES[otherProfile()].name;
               if (state.dualMode === 'even') {
-                var half = round1((b.grams || 0) / 2);
-                var mh = computeMacros(food, half);
-                note.textContent = '均分後 ' + pA + '／' + pB + ' 各得約 ' + half + 'g（P' + mh.protein + ' F' + mh.fat + ' S' + mh.sugar + ' · ' + mh.cal + 'kcal）';
+                var sp = splitAmount(b.grams);
+                note.textContent = pA + ' ' + sp[0] + 'g（' + computeMacros(food, sp[0]).cal + 'kcal）／' + pB + ' ' + sp[1] + 'g（' + computeMacros(food, sp[1]).cal + 'kcal）';
               } else {
                 var gB = (b.gramsB !== undefined && b.gramsB !== null) ? b.gramsB : b.grams;
                 var mB = computeMacros(food, gB);
@@ -6421,9 +6429,8 @@
           var noteHtml = '';
 
           if (dual && dualMode === 'even') {
-            var half = round1((b.grams || 0) / 2);
-            var mh = computeMacros(food, half);
-            noteHtml = '<p class="dual-split-note">均分後 ' + pA + '／' + pB + ' 各得約 ' + half + 'g（P' + mh.protein + ' F' + mh.fat + ' S' + mh.sugar + ' · ' + mh.cal + 'kcal）</p>';
+            var sp = splitAmount(b.grams);
+            noteHtml = '<p class="dual-split-note">' + pA + ' ' + sp[0] + 'g（' + computeMacros(food, sp[0]).cal + 'kcal）／' + pB + ' ' + sp[1] + 'g（' + computeMacros(food, sp[1]).cal + 'kcal）' + '</p>';
           } else if (dual && dualMode === 'custom') {
             var gramsB = (b.gramsB !== undefined && b.gramsB !== null) ? b.gramsB : b.grams;
             var mB = computeMacros(food, gramsB);
@@ -6474,6 +6481,143 @@
       async function persistLogsAndRender() {
         await saveLocalLogs();
         renderAll();
+      }
+
+      // ---------- 彈出選單 ----------
+      function popup(title, body, buttons) {
+        return new Promise(function (resolve) {
+          var ov = document.createElement('div');
+          ov.className = 'pop-ov';
+          ov.innerHTML = '<div class="pop-box" role="dialog" aria-modal="true"><h3>' + escapeHtml(title) + '</h3>' + body +
+            buttons.map(function (b, i) { return '<button type="button" class="btn ' + (b.primary ? 'btn-primary' : 'btn-ghost') + '" data-i="' + i + '">' + escapeHtml(b.label) + '</button>'; }).join('') +
+            '<button type="button" class="btn btn-ghost" data-i="-1">取消</button></div>';
+          ov.addEventListener('click', function (e) {
+            var dayBtn = e.target.closest('[data-day]');
+            if (dayBtn) { ov.querySelector('#popDate').value = dayBtn.getAttribute('data-day'); return; }
+            var btn = e.target.closest('[data-i]');
+            if (!btn && e.target !== ov) return;
+            var b = btn && buttons[Number(btn.getAttribute('data-i'))];
+            var out = b ? b.get(ov) : null;
+            ov.remove();
+            resolve(out);
+          });
+          document.body.appendChild(ov);
+        });
+      }
+      function pickCopyTarget(date, person) {
+        function day(n) { var d = new Date(); d.setDate(d.getDate() + n); return fmtDate(d); }
+        var body = '<div class="pop-row">' + [['昨天', -1], ['今天', 0], ['明天', 1]].map(function (x) {
+          return '<button type="button" class="btn btn-ghost" data-day="' + day(x[1]) + '">' + x[0] + '</button>';
+        }).join('') + '</div><div class="field"><label>日期</label><input type="date" id="popDate" value="' + escapeHtml(date || todayStr()) + '"></div>' +
+          (canDualPerson() ? '<div class="field"><label>身份</label><select id="popPerson">' + personSelectOptionsHtml(person) + '</select></div>' : '');
+        return popup('複製到哪一天？', body, [{ label: '複製', primary: true, get: function (ov) {
+          var sel = ov.querySelector('#popPerson');
+          return { date: ov.querySelector('#popDate').value, person: sel ? sel.value : person };
+        } }]);
+      }
+      // 兩人餐刪除：選刪誰的
+      async function resolveDeleteIds(ids) {
+        var all = findPairedLogIds(ids);
+        var others = all.filter(function (id) { return ids.indexOf(id) === -1; });
+        if (!others.length) return ids;
+        function who(id) { var l = state.logs.find(function (x) { return x.id === id; }); return PROFILES[(l && l.person) || 'A'].name; }
+        function opt(label, list, primary) { return { label: label, primary: primary, get: function () { return list; } }; }
+        return popup('這是兩人分的食物，要刪除誰的？', '', [
+          opt('只刪 ' + who(ids[0]) + ' 的（' + ids.length + ' 筆）', ids),
+          opt('只刪 ' + who(others[0]) + ' 的（' + others.length + ' 筆）', others),
+          opt('兩人一起刪除', all, true)
+        ]);
+      }
+
+      // ---------- 兩人比例 ----------
+      function splitAmount(total) {
+        var r = state.split || [1, 1];
+        var a = round1((Number(total) || 0) * r[0] / (r[0] + r[1]));
+        return [a, round1((Number(total) || 0) - a)];
+      }
+      function ratioSelectHtml() {
+        var cur = (state.split || [1, 1]).join(':');
+        var list = ['1:1', '1:2', '2:1', '1:3', '3:1', '2:3', '3:2'];
+        if (list.indexOf(cur) === -1) list.push(cur);
+        return '<div class="field"><label>比例（' + escapeHtml(PROFILES[activeProfile()].name + '：' + PROFILES[otherProfile()].name) + '）</label><select data-ratio>' +
+          list.map(function (v) { return '<option' + (v === cur ? ' selected' : '') + '>' + v + '</option>'; }).join('') +
+          '<option value="custom">自訂…</option></select></div>';
+      }
+      function renderRatioControls() {
+        [['dualPersonBox', state.dualPerson && state.dualMode === 'even'], ['manualDualPersonBox', state.manualDualPerson]].forEach(function (x) {
+          var box = document.getElementById(x[0]);
+          if (!box) return;
+          var wrap = box.querySelector('.ratio-wrap');
+          if (!wrap) { wrap = document.createElement('div'); wrap.className = 'ratio-wrap'; box.appendChild(wrap); }
+          wrap.innerHTML = x[1] && canDualPerson() ? ratioSelectHtml() : '';
+        });
+      }
+
+      // ---------- 餐點模板（存在這台裝置） ----------
+      async function saveTemplates() { await storeSetRaw('templates', JSON.stringify(state.templates)); }
+      function renderTemplates() {
+        var el = document.getElementById('tplBar');
+        if (!el) return;
+        el.innerHTML = (state.templates || []).map(function (t) {
+          return '<span class="tpl-chip"><button type="button" data-tpl="' + t.id + '">' + escapeHtml(t.name) + '</button>' +
+            '<button type="button" data-tpl-del="' + t.id + '" aria-label="刪除模板">✕</button></span>';
+        }).join('') || '<span class="hint">還沒有模板。在今日紀錄的「這一餐」下方按「存成模板」即可建立。</span>';
+      }
+      async function saveMealAsTemplate(groupId) {
+        var logs = state.logs.filter(function (l) { return l.groupId === groupId; });
+        var items = logs.filter(function (l) { return l.foodId && Number(l.grams) > 0; })
+          .map(function (l) { return { foodId: l.foodId, grams: Number(l.grams) }; });
+        if (!items.length) { alert('這一餐沒有食材庫的品項，無法存成模板'); return; }
+        var name = (prompt('模板名稱', '早餐') || '').trim();
+        if (!name) return;
+        var same = state.templates.find(function (t) { return t.name === name; });
+        if (same && !confirm('已有「' + name + '」，要用這一餐覆蓋嗎？')) return;
+        state.templates = state.templates.filter(function (t) { return t !== same; });
+        state.templates.push({ id: uid('t'), name: name, items: items });
+        await saveTemplates();
+        renderTemplates();
+        var skipped = logs.length - items.length;
+        alert('已存成模板「' + name + '」' + (skipped ? '（' + skipped + ' 項手動輸入的品項未包含）' : '') + '，在「新增這一餐」上方點一下就能套用。');
+      }
+      async function wireExtras() {
+        try { state.templates = JSON.parse(await storeGetRaw('templates')) || []; } catch (e) { state.templates = []; }
+        renderTemplates();
+        renderRatioControls();
+        document.addEventListener('change', function (e) {
+          if (e.target.id === 'manualDualPersonToggle') { renderRatioControls(); return; }
+          if (!e.target.matches('[data-ratio]')) return;
+          var v = e.target.value;
+          if (v === 'custom') v = prompt('輸入比例，例如 2:5', (state.split || [1, 1]).join(':')) || '';
+          var m = v.split(/[:：]/).map(Number);
+          if (m.length === 2 && m[0] > 0 && m[1] > 0) state.split = m;
+          renderBatchList();
+          renderRatioControls();
+          refreshGoalPreview();
+        });
+        document.getElementById('tplBar').addEventListener('click', async function (e) {
+          var del = e.target.closest('[data-tpl-del]');
+          var use = e.target.closest('[data-tpl]');
+          var id = del ? del.getAttribute('data-tpl-del') : use && use.getAttribute('data-tpl');
+          var t = state.templates.find(function (x) { return x.id === id; });
+          if (!t) return;
+          if (del) {
+            if (!confirm('刪除模板「' + t.name + '」？')) return;
+            state.templates = state.templates.filter(function (x) { return x !== t; });
+            await saveTemplates();
+            renderTemplates();
+            return;
+          }
+          if (state.batch.length && !confirm('目前已選的食材會換成模板內容，繼續嗎？')) return;
+          state.batch = [];
+          t.items.forEach(function (it) {
+            var f = state.foods.find(function (x) { return x.id === it.foodId; });
+            if (f) state.batch.push({ foodId: f.id, grams: it.grams, servings: round1(it.grams / (f.base || f.baseGrams || 100)), mode: 'g' });
+          });
+          if (state.batch.length < t.items.length) alert('模板中有食材已從食材庫刪除，已略過');
+          state.pickerSheetCollapsed = false;
+          renderPickerList();
+          refreshGoalPreview();
+        });
       }
 
       async function addFood(food) {
@@ -6648,7 +6792,8 @@
       }
 
       async function deleteLog(id) {
-        var ids = findPairedLogIds([id]);
+        var ids = await resolveDeleteIds([id]);
+        if (!ids) return;
         state.logs = state.logs.filter(function (l) { return ids.indexOf(l.id) === -1; });
         await markLogsDeleted(ids);
         await persistLogsAndRender();
@@ -6664,7 +6809,8 @@
 
       async function deleteLogsBatch(ids) {
         if (!ids.length) return;
-        ids = findPairedLogIds(ids);
+        ids = await resolveDeleteIds(ids);
+        if (!ids) return;
         var idSet = {};
         ids.forEach(function (id) { idSet[id] = true; });
         state.logs = state.logs.filter(function (l) { return !idSet[l.id]; });
@@ -7285,8 +7431,8 @@
               if (!food) continue;
               var gA, gB;
               if (dualMode === 'even') {
-                var half = round1((it.grams || 0) / 2);
-                gA = half; gB = half;
+                var sp = splitAmount(it.grams);
+                gA = sp[0]; gB = sp[1];
               } else {
                 gA = it.grams;
                 gB = (it.gramsB !== undefined && it.gramsB !== null) ? it.gramsB : it.grams;
@@ -7294,7 +7440,8 @@
               // 需求 2：只有「兩人均分」才把 A、B 這兩筆記錄用 pairId 綁在一起，
               // 之後其中一方刪除／更改時，另一方也會同步刪除／更改。
               // 「各自不同份量」模式下兩人本來就各自獨立輸入份量，不綁定。
-              var pairId = (dualMode === 'even' && gA && gA > 0 && gB && gB > 0) ? uid('p') : null;
+              // p_＝按比例分（修改時兩邊連動）；q_＝各自份量（只在刪除時詢問）
+              var pairId = (gA > 0 && gB > 0) ? uid(dualMode === 'even' ? 'p' : 'q') : null;
               if (gA && gA > 0) {
                 var mA = computeMacros(food, gA);
                 var entryA = {
@@ -7492,18 +7639,18 @@
             var groupIdB = items.length > 1 ? uid('m') : null;
             for (var iD = 0; iD < items.length; iD++) {
               var itD = items[iD];
-              var half = {
-                protein: round1(itD.protein / 2), fat: round1(itD.fat / 2),
-                sugar: round1(itD.sugar / 2), cal: Math.round(itD.cal / 2),
-                grams: (itD.grams != null) ? round1(itD.grams / 2) : null
+              var part = function (k) {
+                var r = state.split || [1, 1], q = r[k] / (r[0] + r[1]);
+                return { protein: round1(itD.protein * q), fat: round1(itD.fat * q), sugar: round1(itD.sugar * q), cal: Math.round(itD.cal * q), grams: (itD.grams != null) ? round1(itD.grams * q) : null };
               };
+              var halfA = part(0), halfB = part(1);
               // 需求 2：手動輸入的兩人均分永遠是對半分，兩筆用 pairId 綁在一起，
               // 之後其中一方刪除／更改時，另一方也會同步刪除／更改。
               var pairId = uid('p');
-              var entryA = { type: 'manual', foodId: null, foodName: itD.name, grams: half.grams, protein: half.protein, fat: half.fat, sugar: half.sugar, cal: half.cal, person: personA, pairId: pairId };
+              var entryA = { type: 'manual', foodId: null, foodName: itD.name, grams: halfA.grams, protein: halfA.protein, fat: halfA.fat, sugar: halfA.sugar, cal: halfA.cal, person: personA, pairId: pairId };
               if (groupIdA) entryA.groupId = groupIdA;
               await addLog(entryA);
-              var entryB = { type: 'manual', foodId: null, foodName: itD.name, grams: half.grams, protein: half.protein, fat: half.fat, sugar: half.sugar, cal: half.cal, person: personB, pairId: pairId };
+              var entryB = { type: 'manual', foodId: null, foodName: itD.name, grams: halfB.grams, protein: halfB.protein, fat: halfB.fat, sugar: halfB.sugar, cal: halfB.cal, person: personB, pairId: pairId };
               if (groupIdB) entryB.groupId = groupIdB;
               await addLog(entryB);
             }
@@ -7652,7 +7799,7 @@
           if (!delBtn) return;
           var id = delBtn.getAttribute('data-swipe-delete');
           var log = state.logs.find(function (l) { return l.id === id; });
-          if (log && confirm('確定要刪除「' + (log.foodName || '這筆紀錄') + '」嗎？')) {
+          if (log && (findPairedLogIds([id]).length > 1 || confirm('確定要刪除「' + (log.foodName || '這筆紀錄') + '」嗎？'))) {
             deleteLog(id);
           }
         });
@@ -7682,6 +7829,9 @@
             ungroupMeal(ungroupBtn.getAttribute('data-ungroup'));
             return;
           }
+
+          var tplBtn = e.target.closest('[data-save-tpl]');
+          if (tplBtn) { saveMealAsTemplate(tplBtn.getAttribute('data-save-tpl')); return; }
 
           var row = e.target.closest('.log-item');
           if (!row) return;
@@ -7773,7 +7923,7 @@
         });
         document.getElementById('logSelectConfirm').addEventListener('click', async function () {
           if (!state.logDeleteSelected.length) { alert('請先勾選要刪除的紀錄'); return; }
-          if (!confirm('確定要刪除已選取的 ' + state.logDeleteSelected.length + ' 筆紀錄嗎？')) return;
+          if (findPairedLogIds(state.logDeleteSelected).length === state.logDeleteSelected.length && !confirm('確定要刪除已選取的 ' + state.logDeleteSelected.length + ' 筆紀錄嗎？')) return;
           var ids = state.logDeleteSelected.slice();
           state.logDeleteMode = false;
           state.logDeleteSelected = [];
@@ -7894,9 +8044,10 @@
           var items = state.logs.filter(function (l) { return l.groupId === groupId; });
           if (!items.length) { closeMealGroupEdit(); return; }
 
-          var newDate = document.getElementById('geDate').value;
+          var pick = await pickCopyTarget(document.getElementById('geDate').value, document.getElementById('gePerson').value || 'A');
+          if (!pick) return;
+          var newDate = pick.date, newPerson = pick.person;
           if (!newDate) { alert('請選擇日期'); return; }
-          var newPerson = document.getElementById('gePerson').value || 'A';
           var sameSlot = items[0].date === newDate && (items[0].person || 'A') === newPerson;
           if (sameSlot && !confirm('日期和身份跟原本相同，會在同一天多出一整餐，確定要複製嗎？')) return;
 
@@ -7998,8 +8149,9 @@
         document.getElementById('leCopyBtn').addEventListener('click', async function () {
           var src = state.logs.find(function (l) { return l.id === state.editingLogId; });
           if (!src) return;
-          var newDate = document.getElementById('leDate').value;
-          var newPerson = document.getElementById('lePerson').value || 'A';
+          var pick = await pickCopyTarget(document.getElementById('leDate').value, document.getElementById('lePerson').value || 'A');
+          if (!pick) return;
+          var newDate = pick.date, newPerson = pick.person;
           if (!newDate) { alert('請選擇日期'); return; }
           if (newDate === src.date && newPerson === (src.person || 'A') &&
               !confirm('日期和身份跟原本相同，會在同一天多一筆，確定要複製嗎？')) return;
@@ -8052,6 +8204,12 @@
           var newDate = document.getElementById('leDate').value;
           if (!newDate) { alert('請選擇日期'); return; }
           var newPerson = document.getElementById('lePerson').value || 'A';
+          var pairedLog = String(log.pairId || '').indexOf('p_') === 0 ? state.logs.find(function (l) { return l.pairId === log.pairId && l.id !== log.id; }) : null;
+          var k = 1;
+          if (pairedLog) {
+            var key = ['grams', 'cal', 'protein'].filter(function (x) { return Number(log[x]) > 0; })[0];
+            if (key) k = (Number(pairedLog[key]) || 0) / Number(log[key]);
+          }
           log.date = newDate;
           log.person = newPerson;
 
@@ -8087,17 +8245,16 @@
           // 需求 2：如果這筆是「兩人均分」拆出來的一對紀錄之一（有 pairId），
           // 另一半也要跟著一起改（內容、克數、營養素、日期都同步，
           // 但「身份」維持各自原本的 A／B，不會被對方蓋掉）。
-          var pairedLog = log.pairId ? state.logs.find(function (l) { return l.pairId === log.pairId && l.id !== log.id; }) : null;
           if (pairedLog) {
             pairedLog.date = log.date;
             pairedLog.foodName = log.foodName;
             pairedLog.foodId = log.foodId;
             pairedLog.unit = log.unit;
-            pairedLog.grams = log.grams;
-            pairedLog.protein = log.protein;
-            pairedLog.fat = log.fat;
-            pairedLog.sugar = log.sugar;
-            pairedLog.cal = log.cal;
+            pairedLog.grams = log.grams ? round1(log.grams * k) : log.grams;
+            pairedLog.protein = log.protein ? round1(log.protein * k) : log.protein;
+            pairedLog.fat = log.fat ? round1(log.fat * k) : log.fat;
+            pairedLog.sugar = log.sugar ? round1(log.sugar * k) : log.sugar;
+            pairedLog.cal = log.cal ? round1(log.cal * k) : log.cal;
             delete pairedLog.carb;
           }
 
@@ -9531,6 +9688,7 @@
         wireViewportKeyboard();
         wireManual();
         wireLogList();
+        wireExtras();
         wireFoodTable();
         wireMealSaveFoodBox();
         wireSettings();
