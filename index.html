@@ -3180,14 +3180,11 @@
     .wkt-tabs button{font-size:13px;padding:9px 2px}
     .wkt-day{font:inherit;font-size:11px;cursor:pointer}
     .wkt-day.sel{outline:2px solid var(--fat);outline-offset:1px}
-      .tpl-bar{margin-top:10px}
-    .tpl-list{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
-    .tpl-card{position:relative;flex:0 0 168px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
-    .tpl-use{display:flex;flex-direction:column;gap:4px;width:100%;height:100%;padding:12px;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
-    .tpl-use b{font-size:15px;padding-right:22px}
-    .tpl-use span{font-size:12px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-    .tpl-use em{font-style:normal;font-size:12px;font-weight:700;color:var(--protein-dark);margin-top:4px}
-    .tpl-del{position:absolute;top:4px;right:4px;width:30px;height:30px;border:0;background:none;color:var(--ink);opacity:.4;cursor:pointer}
+      .tpl-bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+    .tpl-bar:empty{display:none}
+    .tpl-chip{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+    .tpl-chip button{border:0;background:none;font:inherit;font-size:13px;font-weight:700;color:var(--ink);padding:6px 4px 6px 12px;cursor:pointer}
+    .tpl-chip .tpl-del{font-size:11px;font-weight:400;opacity:.4;padding:6px 10px 6px 6px}
     .pop-ov{position:fixed;inset:0;z-index:200;background:rgba(43,38,33,.45);display:flex;align-items:center;justify-content:center;padding:16px}
     .pop-box{background:var(--card);color:var(--ink);border-radius:16px;padding:18px;width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px}
     .pop-box h3{margin:0;font-size:16px}
@@ -6565,17 +6562,10 @@
       function renderTemplates() {
         var el = document.getElementById('tplBar');
         if (!el) return;
-        var cards = (state.templates || []).map(function (t) {
-          var cal = 0, names = [];
-          t.items.forEach(function (it) {
-            var f = state.foods.find(function (x) { return x.id === it.foodId; });
-            if (f) { names.push(f.name); cal += computeMacros(f, it.grams).cal; }
-          });
-          return '<div class="tpl-card"><button type="button" class="tpl-use" data-tpl="' + t.id + '"><b>' + escapeHtml(t.name) + '</b>' +
-            '<span>' + escapeHtml(names.join('、')) + '</span><em>' + names.length + ' 項，' + Math.round(cal) + ' kcal</em></button>' +
-            '<button type="button" class="tpl-del" data-tpl-del="' + t.id + '" aria-label="刪除模板">✕</button></div>';
+        el.innerHTML = (state.templates || []).map(function (t) {
+          return '<span class="tpl-chip"><button type="button" data-tpl="' + t.id + '">' + escapeHtml(t.name) + '</button>' +
+            '<button type="button" class="tpl-del" data-tpl-del="' + t.id + '" aria-label="刪除模板">✕</button></span>';
         }).join('');
-        el.innerHTML = cards ? '<p class="chip-field-label">常用餐點</p><div class="tpl-list">' + cards + '</div>' : '';
       }
       async function saveMealAsTemplate(groupId) {
         var logs = state.logs.filter(function (l) { return l.groupId === groupId; });
