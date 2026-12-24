@@ -4737,7 +4737,7 @@
 
           state.foods = mergeById(data.foods, state.foods, state.deletedFoodIds);
           migrateFoodCategories();
-          state.logs = mergeById(data.logs, state.logs, state.deletedLogIds);
+          state.logs = mergeById(data.logs, state.logs, state.deletedLogIds).sort(compareLogs);
           var sugarFixed = reconcileLogSugarWithFoods();
           if (backendHasWorkouts) {
             state.workouts = mergeById(data.workouts, state.workouts, state.deletedWorkoutIds).map(normalizeWorkout);
@@ -5018,9 +5018,14 @@
       function logsForCurrentDate() {
         return logsForDateAndPerson(activeProfile());
       }
+      // 同一時間的紀錄照加入順序排：紀錄編號開頭就是建立當下的時間
+      function compareLogs(a, b) {
+        var ka = String(a.id).slice(0, 10), kb = String(b.id).slice(0, 10);
+        return (a.time || '').localeCompare(b.time || '') || (ka < kb ? -1 : ka > kb ? 1 : 0);
+      }
       function logsForDateAndPerson(p) {
         var list = state.logs.filter(function (l) { return l.date === state.currentDate && (l.person || 'A') === p; });
-        list.sort(function (a, b) { return (a.time || '').localeCompare(b.time || ''); });
+        list.sort(compareLogs);
         return list;
       }
       function proteinTotalForPerson(p) {
@@ -6694,7 +6699,7 @@
         pushTemplate(t);
       }
       async function saveMealAsTemplate(groupId) {
-        var logs = state.logs.filter(function (l) { return l.groupId === groupId; });
+        var logs = state.logs.filter(function (l) { return l.groupId === groupId; }).sort(compareLogs);
         var items = logs.filter(function (l) { return l.foodId && Number(l.grams) > 0; })
           .map(function (l) { return { foodId: l.foodId, grams: Number(l.grams) }; });
         if (!items.length) { alert('這一餐沒有食材庫的品項，無法存成模板'); return; }
