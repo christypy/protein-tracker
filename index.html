@@ -3213,6 +3213,29 @@
     .meal-sub-actions{align-items:center;gap:12px}
     .meal-sub-actions .btn-mini[data-ungroup]{opacity:.7;font-weight:400;min-height:36px}
     .meal-sub-actions .btn-mini[data-save-tpl]{text-decoration:none;border:1px solid var(--line);color:var(--ink);min-height:36px;padding:6px 14px}
+    /* ---- 間歇計時（日本間歇走路／快跑快走）：圓環畫面，沿用 App 主題色 ---- */
+    .iv{position:fixed;inset:0;z-index:95;background:var(--paper);color:var(--ink);display:none;overflow-y:auto;padding:16px}
+    .iv.show{display:flex}
+    .iv-card{width:100%;max-width:440px;margin:auto;background:var(--card);border:1px solid var(--line);border-radius:var(--radius-sm);padding:20px}
+    .iv-head{display:flex;align-items:center;gap:8px}
+    .iv-head span{margin-right:auto;font-size:15px;color:var(--ink-soft)}
+    .iv-head button{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+    .iv-title{margin:12px 0 0;text-align:center;font-size:17px;font-family:var(--font-display)}
+    .iv-ring{position:relative;width:220px;height:220px;margin:12px auto 20px;display:grid;place-items:center}
+    .iv-ring svg{position:absolute;inset:0;width:220px;height:220px;transform:rotate(-90deg)}
+    .iv-ring circle{fill:none;stroke-width:12;stroke:var(--line)}
+    .iv-ring #ivFg{stroke-linecap:round;transition:stroke-dashoffset .25s linear,stroke .25s ease}
+    .iv-center{position:relative;text-align:center}
+    .iv-phase{font-size:18px;font-weight:700;letter-spacing:.08em}
+    .iv-time{font-family:var(--font-num);font-size:48px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
+    .iv-total{font-size:13px;color:var(--ink-soft)}
+    .iv-ctl{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;margin-bottom:20px}
+    .iv-ctl button{border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px;font:inherit;font-size:16px;font-weight:600;color:var(--ink);background:var(--card);cursor:pointer}
+    .iv-ctl #ivToggle{color:#fff;border-color:transparent}
+    .iv-rounds{display:grid;gap:6px}
+    .iv-rounds div{text-align:center;padding:8px 4px;border-radius:10px;background:var(--paper);border:1px solid var(--line);font-size:13px;color:var(--ink-soft)}
+    .iv-rounds div.on{border-color:var(--ink);color:var(--ink);font-weight:700}
+    .iv-rounds div.done{background:var(--protein-tint);border-color:var(--protein);color:var(--protein-dark)}
 </style>
 </head>
 
@@ -10098,6 +10121,19 @@
       <div class="wkt-row"><button type="button" id="wktPause">暫停</button><button type="button" id="wktSkip">跳過</button><button type="button" id="wktEnd">結束</button></div>
     </div>
   </div>
+  <!-- 間歇計時畫面 -->
+  <div class="iv" id="iv">
+    <div class="iv-card">
+      <div class="iv-head"><span id="ivRound"></span><button type="button" id="ivSound"></button><button type="button" id="ivClose">關閉</button></div>
+      <h3 class="iv-title" id="ivTitle"></h3>
+      <div class="iv-ring">
+        <svg viewBox="0 0 220 220" aria-hidden="true"><circle cx="110" cy="110" r="96" /><circle id="ivFg" cx="110" cy="110" r="96" /></svg>
+        <div class="iv-center"><div class="iv-phase" id="ivPhase"></div><div class="iv-time" id="ivTime"></div><div class="iv-total" id="ivTotal"></div></div>
+      </div>
+      <div class="iv-ctl"><button type="button" id="ivToggle"></button><button type="button" id="ivSkip">跳過</button><button type="button" id="ivReset">重置</button></div>
+      <div class="iv-rounds" id="ivRounds"></div>
+    </div>
+  </div>
   <script>
   /* 訓練計時計次器（獨立 IIFE，不影響其他程式） */
   (function () {
@@ -10166,8 +10202,8 @@
       }).join("");
     }
     $("wktTabs").onclick = function (ev) { var t = ev.target.dataset.t; if (t) { tab = t; renderList(); } };
-    $("wktList").onclick = function (ev) { if (ev.target.tagName === "INPUT") return; var b = ev.target.closest(".wkt-ex"); if (!b) return; if (b.dataset.id) startC(b.dataset.id); else start(+b.dataset.i); };
-    $("wktList").onchange = function (ev) { var id = ev.target.dataset.tg; if (id) { var t = jget("wktTgt", {}); t[id] = Math.max(1, Math.min(300, +ev.target.value || 1)); jset("wktTgt", t); renderC(); } };
+    $("wktList").onclick = function (ev) { if (ev.target.tagName === "INPUT" || ev.target.tagName === "SELECT") return; var b = ev.target.closest(".wkt-ex"); if (!b) return; if (b.dataset.iv) openIv(b.dataset.iv); else if (b.dataset.id) startC(b.dataset.id); else start(+b.dataset.i); };
+    $("wktList").onchange = function (ev) { var k = ev.target.dataset.ivn; if (k) { jset("wktIvN_" + k, +ev.target.value); renderC(); return; } var id = ev.target.dataset.tg; if (id) { var t = jget("wktTgt", {}); t[id] = Math.max(1, Math.min(300, +ev.target.value || 1)); jset("wktTgt", t); renderC(); } };
     $("wktToday").onclick = function (ev) { var t = ev.target.dataset.t; if (t) { tab = t; renderList(); $("wktTabs").scrollIntoView({ behavior: "smooth" }); } };
     $("wktWeek").onclick = function (ev) { var b = ev.target.closest(".wkt-day"); if (b) { selDay = +b.dataset.d; renderSched(); } };
     $("wktWk").onchange = function () { jset("wktWeek", { v: $("wktWk").value, idx: wIdx() }); renderSched(); };
@@ -10192,7 +10228,10 @@
     function tgt(a) { return jget("wktTgt", {})[a.id] || a.min; }
     function renderC() {
       var m = accAll();
-      $("wktList").innerHTML = CARDIO.map(function (a) {
+      $("wktList").innerHTML = Object.keys(IV).map(function (k) {
+        var p = IV[k], n = ivN(k);
+        return '<div class="wkt-ex" role="button" tabindex="0" data-iv="' + k + '"><span><b>' + p.name + '</b><small>' + p.desc + '，<select data-ivn="' + k + '" aria-label="回合數" style="width:auto;display:inline-block;font:inherit;padding:1px 4px;min-height:0;margin:0">' + [3, 4, 5, 6, 7, 8].map(function (x) { return '<option value="' + x + '"' + (x === n ? " selected" : "") + '>' + x + ' 回合</option>'; }).join("") + '</select>（共 ' + n * (p.seg[0][1] + p.seg[1][1]) / 60 + ' 分）' + (m[k] ? '<br>今日已完成 ' + fmt(m[k]) : '') + '</small></span><span class="go">開啟</span></div>';
+      }).join("") + CARDIO.map(function (a) {
         var t = tgt(a) * 60, c = m[a.id] || 0, ok = c >= t;
         return '<div class="wkt-ex' + (ok ? " done" : "") + '" role="button" tabindex="0" data-id="' + a.id + '"><span><b>' + a.n + '</b><small>目標 <input type="number" min="1" max="300" value="' + tgt(a) + '" data-tg="' + a.id + '"> 分（建議 ' + a.rg + '）<br>今日已累積 ' + fmt(c) + (ok ? "，已達成" : "，還剩 " + fmt(t - c)) + '</small></span><span class="go">' + (ok ? "已達成" : c ? "繼續" : "開始") + '</span></div>';
       }).join("");
@@ -10226,6 +10265,76 @@
       else { $("wktPhase").textContent = "目標達成"; $("wktBig").textContent = "✓"; $("wktHint").textContent = "今日" + a.n + "共 " + fmt(R.acc); m.textContent = "返回清單"; }
     }
     window.addEventListener("pagehide", function () { if (R && R.cardio) saveAcc(); });
+
+    /* ---- 間歇計時：用實際時間計算，切到別的 App 再回來也不會走慢 ---- */
+    var IV = {
+      iwt: { name: "日本間歇走路", desc: "慢走 3 分 → 快走 3 分", n: 5, seg: [["慢走", 180, "var(--protein)"], ["快走", 180, "var(--fat)"]] },
+      run: { name: "快跑快走間歇", desc: "快跑 1 分 → 快走 2 分", n: 6, seg: [["快跑", 60, "var(--fat)"], ["快走", 120, "var(--protein)"]] }
+    };
+    var V = null, vt = null, CIRC = 2 * Math.PI * 96, mute = jget("wktIvMute", false);
+    function ivN(k) { return jget("wktIvN_" + k, IV[k].n); }
+    function ivLock() { try { navigator.wakeLock && navigator.wakeLock.request("screen").then(function (l) { wl = l; }).catch(function () { }); } catch (x) { } }
+    function ivUnlock() { try { wl && wl.release(); } catch (e) { } }
+    function snd(f, ms) { if (!mute) beep(f, ms, .25); }
+    function openIv(k) { V = { k: k, p: IV[k], n: ivN(k) }; resetIv(); $("iv").classList.add("show"); }
+    /* 只累計實際走／跑的時間，跳過的部分不算 */
+    function saveIv() { if (!V || !V.real) return; var m = accAll(); m[V.k] = Math.round((m[V.k] || 0) + V.real); V.real = 0; jset("wktAcc", { date: today(), acc: m }); }
+    function resetIv() { saveIv(); clearInterval(vt); ivUnlock(); V.i = 0; V.left = V.p.seg[0][1]; V.run = false; V.started = false; V.done = false; V.real = 0; V.lb = 0; drawIv(); }
+    function cueIv() {
+      var g = V.p.seg[V.i % 2], fast = g[2] === "var(--fat)";
+      snd(fast ? 980 : 660, 300); buzz(fast ? [200, 100, 200] : 300);
+      if (!mute) say(g[0]);
+    }
+    function playIv() {
+      if (V.done) resetIv();
+      V.run = true; V.last = Date.now();
+      if (!V.started) { V.started = true; cueIv(); }
+      ivLock(); clearInterval(vt); vt = setInterval(tickIv, 250); drawIv();
+    }
+    function pauseIv() { tickIv(); if (V.done) return; V.run = false; clearInterval(vt); saveIv(); ivUnlock(); drawIv(); }
+    function nextIv() {
+      V.i++; V.lb = 0;
+      if (V.i >= V.n * 2) {
+        V.done = true; V.run = false; V.left = 0; clearInterval(vt); saveIv(); ivUnlock();
+        snd(880, 180); setTimeout(function () { snd(1174, 350); }, 220); buzz([200, 100, 200]); if (!mute) say("完成了");
+        return false;
+      }
+      V.left = V.p.seg[V.i % 2][1];
+      return true;
+    }
+    function tickIv() {
+      if (!V || !V.run) return;
+      var now = Date.now(), dt = (now - V.last) / 1000, changed = false; V.last = now;
+      while (dt > 0 && !V.done) {
+        var use = Math.min(dt, V.left); V.left -= use; V.real += use; dt -= use;
+        if (V.left <= 0.001) changed = nextIv();
+      }
+      if (changed) cueIv();
+      var c = Math.ceil(V.left);
+      if (!V.done && c <= 3 && c !== V.lb) { V.lb = c; snd(520, 90); }
+      drawIv();
+    }
+    function drawIv() {
+      var g = V.p.seg[V.i % 2], color = V.done ? "var(--protein-dark)" : g[2], rd = Math.floor(V.i / 2), total = 0;
+      if (!V.done) { total = V.left; for (var i = V.i + 1; i < V.n * 2; i++) total += V.p.seg[i % 2][1]; }
+      $("ivRound").textContent = V.done ? "訓練完成" : "第 " + (rd + 1) + " / " + V.n + " 回合";
+      $("ivSound").textContent = "提示音：" + (mute ? "關" : "開");
+      $("ivTitle").textContent = V.p.name;
+      $("ivPhase").textContent = V.done ? "完成" : g[0]; $("ivPhase").style.color = color;
+      $("ivTime").textContent = fmt(V.done ? 0 : V.left);
+      $("ivTotal").textContent = "總剩餘 " + fmt(total);
+      var f = $("ivFg"); f.style.stroke = color; f.style.strokeDasharray = CIRC; f.style.strokeDashoffset = CIRC * (1 - (V.done ? 0 : V.left / g[1]));
+      var t = $("ivToggle"); t.textContent = V.run ? "暫停" : V.done ? "再練一次" : V.started ? "繼續" : "開始"; t.style.background = V.run ? "var(--ink-soft)" : color;
+      var h = ""; for (var k = 0; k < V.n; k++) h += '<div class="' + (V.done || k < rd ? "done" : k === rd ? "on" : "") + '">R' + (k + 1) + '</div>';
+      $("ivRounds").style.gridTemplateColumns = "repeat(" + V.n + ",1fr)"; $("ivRounds").innerHTML = h;
+    }
+    $("ivToggle").onclick = function () { if (V.run) pauseIv(); else playIv(); };
+    $("ivSkip").onclick = function () { if (V.done) return; tickIv(); if (V.done) return; var go = nextIv(); V.last = Date.now(); if (go && V.run) cueIv(); drawIv(); };
+    $("ivReset").onclick = resetIv;
+    $("ivSound").onclick = function () { mute = !mute; jset("wktIvMute", mute); if (mute && window.speechSynthesis) speechSynthesis.cancel(); drawIv(); };
+    $("ivClose").onclick = function () { if (V.run && !confirm("計時還在進行，要結束嗎？")) return; tickIv(); saveIv(); clearInterval(vt); ivUnlock(); V = null; $("iv").classList.remove("show"); renderList(); };
+    document.addEventListener("visibilitychange", function () { if (!V || !V.run) return; if (document.visibilityState === "visible") { ivLock(); tickIv(); } });
+    window.addEventListener("pagehide", saveIv);
 
     /* 一週規劃：第1週 A-B-A，第2週 B-A-B；本週是第幾週可在設定切換，之後每週自動交替 */
     var selDay = (new Date().getDay() + 6) % 7;
