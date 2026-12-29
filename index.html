@@ -2663,6 +2663,31 @@
     .wk-pr { font-size: 13px; margin: 8px 0 4px; }
     .wk-hist { display: flex; gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13px; font-family: var(--font-num); }
     .wk-hist b { width: 44px; flex: none; }
+    #wkList { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(124px, 30%), 1fr)); gap: 8px; margin-top: 10px; align-items: stretch; }
+    #wkList .wk-span { grid-column: 1 / -1; }
+    #wkList .log-swipe-action { top: 2px; bottom: 2px; right: 2px; border-radius: 0 11px 11px 0; }
+    #wkList .log-swipe { border-radius: 12px; min-width: 0; }
+    #wkList .log-swipe > .log-item.wk-item {
+      height: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
+      padding: 9px 10px; border: 1px solid var(--line); border-radius: 12px; min-width: 0;
+    }
+    #wkList .wk-tag { font-size: 10.5px; font-weight: 700; color: var(--wk, #46566B); background: var(--wk-tint, #E8ECF1); border-radius: 999px; padding: 1px 8px; }
+    #wkList .wk-name { font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+    .wk-big-sets { font-family: var(--font-num); font-size: 19px; font-weight: 700; }
+    .wk-big-sets small { font-size: 11px; font-weight: 400; color: var(--ink-soft); margin-left: 1px; }
+    #wkList .wk-sets { flex-wrap: wrap; row-gap: 3px; margin: 0; }
+    #wkList .wk-meta, #wkList .wk-cmp { margin: 0; font-size: 11.5px; }
+    #wkList .wk-note { margin: 2px 0 0; align-self: stretch; font-size: 11.5px; padding: 4px 8px; }
+    .wk-summary > div { padding: 5px 2px; }
+    #wkTrendPane > section { min-width: 0; }
+    #wkTrendPane > section > .wk-h:first-child { margin-top: 0; }
+    #wkTrendPane > section + section { margin-top: 20px; }
+    @media (min-width: 760px) {
+      #secWorkout { max-width: 900px; height: auto; max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); min-height: 480px; }
+      #wkTrendPane { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 28px; align-items: start; }
+      #wkTrendPane > section + section { margin-top: 0; }
+      #wkTrendPane > .empty { grid-column: 1 / -1; }
+    }
     .wk-more { margin-top: 14px; }
     .wk-more > summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--protein-dark); padding: 8px 0; }
 
@@ -9184,6 +9209,23 @@
         document.getElementById('wkDays').innerHTML = html;
       }
 
+      /* 精簡卡片：一個動作一張，多欄並排，不用一直往下拉 */
+      function wkCardHtml(w, all) {
+        var id = escapeHtml(w.id), list = wkSetList(w);
+        var uneven = list.some(function (s) { return s.repsChanged || s.failure || (s.rest !== null && s.rest !== w.rest); });
+        return '<div class="log-swipe" data-swipe-id="' + id + '">' +
+          '<div class="log-swipe-action" data-swipe-delete="' + id + '">刪除</div>' +
+          '<div class="log-item wk-item" data-wk-id="' + id + '">' +
+          '<span class="wk-tag">' + escapeHtml(w.part || '其他') + '</span>' +
+          '<span class="wk-name">' + escapeHtml(w.name || '未命名') + '</span>' +
+          wkLoadHtml(w) +
+          (uneven ? '<div class="wk-sets">' + wkPipsHtml(w) + '</div>' : '<div class="wk-big-sets">' + w.reps + '<small>下</small> × ' + w.sets + '<small>組</small></div>') +
+          (w.sets > 1 ? '<div class="wk-meta">休息 ' + escapeHtml(wkFmtRest(w.rest)) + '</div>' : '') +
+          wkCompareHtml(w, all) +
+          (w.note ? '<div class="wk-note">' + escapeHtml(w.note) + '</div>' : '') +
+          '</div></div>';
+      }
+
       function renderWorkoutList() {
         var listEl = document.getElementById('wkList');
         var sumEl = document.getElementById('wkSummary');
@@ -9194,7 +9236,7 @@
         var items = workoutsForCurrentDate();
         if (!items.length) {
           sumEl.innerHTML = '';
-          listEl.innerHTML = '<div class="empty">' + wkFmtDateShort(state.currentDate) + ' 還沒有運動紀錄。<br>按「＋ 新增運動」，或直接複製以前的訓練。</div>';
+          listEl.innerHTML = '<div class="empty wk-span">' + wkFmtDateShort(state.currentDate) + ' 還沒有運動紀錄。<br>按「＋ 新增運動」，或直接複製以前的訓練。</div>';
           return;
         }
         var st = wkStats(items);
@@ -9209,13 +9251,9 @@
           if (!byPart[p]) { byPart[p] = []; partOrder.push(p); }
           byPart[p].push(w);
         });
+        // 同部位排在一起
         listEl.innerHTML = partOrder.map(function (p) {
-          var g = byPart[p];
-          var gs = wkStats(g);
-          return '<div class="wk-part-block">' +
-            '<div class="wk-part-head">' + escapeHtml(p) + '<small>' + g.length + ' 個動作・' + gs.sets + ' 組</small></div>' +
-            g.map(function (w) { return wkRowHtml(w).replace(/<\/div><\/div>$/, wkCompareHtml(w, all) + '</div></div>'); }).join('') +
-            '</div>';
+          return byPart[p].map(function (w) { return wkCardHtml(w, all); }).join('');
         }).join('');
       }
 
@@ -9277,12 +9315,14 @@
           return '<div><b>' + cur[k].toLocaleString('en-US') + '</b><span>' + label + '</span><em class="' + (d > 0 ? 'up' : d < 0 ? 'down' : '') + '">' +
             (d ? (d > 0 ? '↑' : '↓') + Math.abs(d).toLocaleString('en-US') : '持平') + '</em></div>';
         };
-        var html = '<h3 class="wk-h">本週 <small>跟上週比</small></h3><div class="wk-summary three">' + card('訓練天數', 'days') + card('組數', 'sets') + card('訓練量 kg', 'volume') + '</div>';
+        var html = '<section><h3 class="wk-h">本週 <small>跟上週比</small></h3><div class="wk-summary three">' + card('訓練天數', 'days') + card('組數', 'sets') + card('訓練量 kg', 'volume') + '</div>';
 
-        html += '<h3 class="wk-h">每週變化</h3>' +
+        html += '</section><section><h3 class="wk-h">每週變化</h3>' +
           wkSeg('wk-metric', [['sets', '組數'], ['volume', '訓練量'], ['days', '天數']], wkTrend.metric) +
           wkSeg('wk-weeks', [[4, '4 週'], [8, '8 週'], [12, '12 週']], wkTrend.weeks) +
           wkBarSvg(weeks.map(function (w) { return { label: w.label, v: w[wkTrend.metric] }; }));
+
+        html += '</section>';
 
         // 各部位本週組數
         var parts = [];
@@ -9290,9 +9330,11 @@
         var sets = function (week, p) { return wkStats(week.list.filter(function (w) { return w.part === p; })).sets; };
         var rows = parts.map(function (p) { return { p: p, now: sets(cur, p), old: sets(prev, p) }; }).filter(function (r) { return r.now || r.old; });
         var top = Math.max.apply(null, rows.map(function (r) { return Math.max(r.now, r.old); }).concat(1));
-        html += '<h3 class="wk-h">各部位組數 <small>深色＝本週，淺色＝上週</small></h3>' + (rows.length ? rows.map(function (r) {
+        html += '<section><h3 class="wk-h">各部位組數 <small>深色＝本週，淺色＝上週</small></h3>' + (rows.length ? rows.map(function (r) {
           return '<div class="wk-part-bar"><span>' + escapeHtml(r.p) + '</span><div><i style="width:' + r.now / top * 100 + '%"></i><i class="old" style="width:' + r.old / top * 100 + '%"></i></div><b>' + r.now + '<small>／' + r.old + '</small></b></div>';
         }).join('') : '<p class="hint">這兩週還沒有紀錄。</p>');
+
+        html += '</section>';
 
         // 單一動作的進步
         var count = {};
@@ -9320,7 +9362,7 @@
           var unit = weighted ? (half === 2 ? 'kg／手' : 'kg') : '下';
           var best = pts.reduce(function (m, p) { return p.v >= m.v ? p : m; }, pts[0]);
           var diff = pts[pts.length - 1].v - pts[0].v;
-          html += '<h3 class="wk-h">單一動作進步</h3><select id="wkTrendName">' + names.map(function (n) {
+          html += '<section><h3 class="wk-h">單一動作進步</h3><select id="wkTrendName">' + names.map(function (n) {
             return '<option value="' + escapeHtml(n) + '"' + (n === wkTrend.name ? ' selected' : '') + '>' + escapeHtml(n) + '（' + Object.keys(count[n]).length + ' 次）</option>';
           }).join('') + '</select>' +
             '<p class="wk-pr">最佳 <b>' + wkFmtNum(best.v) + ' ' + unit + '</b>（' + best.label + '）' +
@@ -9331,7 +9373,7 @@
               return '<div class="wk-hist"><b>' + wkFmtDateShort(d) + '</b><span>' + byDate[d].map(function (w) {
                 return (w.weight ? wkFmtNum(w.weight) + 'kg' + (w.weightMode === 'perHand' ? '／手' : '') : '自重') + ' ' + wkSetList(w).map(function (s) { return s.reps; }).join('·');
               }).join('<br>') + '</span></div>';
-            }).join('');
+            }).join('') + '</section>';
         }
         el.innerHTML = html;
       }
