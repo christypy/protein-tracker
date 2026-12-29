@@ -2591,6 +2591,7 @@
     .add-tabs button.active { background: var(--protein-dark); color: #fff; }
     .add-tabs b { margin-left: 4px; font-family: var(--font-num); }
     .add-overlay > #secAdd > .section-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-top: 12px; }
+    #secAdd .food-list { max-height: none; overflow: visible; }
     #foodManagePane, .manual-pane { display: none; }
     #secAdd[data-tab="manage"] #foodManagePane { display: block; }
     #secAdd[data-tab="manage"] #pickerList { display: none; }
@@ -3156,7 +3157,8 @@
     /* ---- 訓練計時計次器（⏱️）：全螢幕面板，點開始先跑緩衝倒數再開始計時／計次 ---- */
     .wkt-ov{position:fixed;inset:0;z-index:80;background:var(--paper);display:none;overflow-y:auto;-webkit-overflow-scrolling:touch}
     .wkt-ov.open{display:block}
-    .wkt-wrap{max-width:640px;margin:0 auto;padding:12px 18px 60px}
+    .wkt-wrap{max-width:640px;margin:0 auto;padding:12px 18px 0;min-height:100%;box-sizing:border-box;display:flex;flex-direction:column}
+    #wktList{flex:1}
     .wkt-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
     .wkt-head h2{font-family:var(--font-display);font-size:17px;margin:0}
     .wkt-x{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer}
@@ -3199,6 +3201,20 @@
     .wkt-tabs button{font-size:13px;padding:9px 2px}
     .wkt-day{font:inherit;font-size:11px;cursor:pointer}
     .wkt-day.sel{outline:2px solid var(--fat);outline-offset:1px}
+    .wkt-tabs button.plan:not(.on){border-color:var(--protein-dark);background:var(--protein-tint)}
+    .wkt-opt{background:var(--card);border:1px solid var(--line);border-radius:var(--radius-sm);margin-bottom:12px}
+    .wkt-opt summary{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;font-size:14px;font-weight:700}
+    .wkt-opt summary small{margin-left:auto;font-weight:400;font-size:12px;color:var(--ink-soft);text-align:right}
+    .wkt-opt .wkt-set{border:0;border-top:1px solid var(--line);border-radius:0;margin:0;display:grid;gap:10px;background:none}
+    .wkt-opt .wkt-set label{justify-content:space-between}
+    .wkt-opt .wkt-set select{min-height:36px;max-width:65%}
+    .wkt-ex{min-height:60px}
+    .wkt-go{position:sticky;bottom:0;background:var(--paper);padding:10px 0 calc(14px + env(safe-area-inset-bottom,0px))}
+    .wkt-go button{width:100%;min-height:56px;border:0;border-radius:16px;background:var(--protein-dark);color:#fff;font:inherit;font-size:17px;font-weight:700;cursor:pointer}
+    .wkt-go button:disabled{opacity:.6;cursor:default}
+    .wkt-run>*{width:100%;max-width:640px;margin-left:auto;margin-right:auto;box-sizing:border-box}
+    .wkt-row button{min-height:52px}
+    .wkt-row button.p{min-height:64px;font-size:19px}
       .tpl-bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
     .tpl-bar:empty{display:none}
     .tpl-chip{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--card)}
@@ -9895,17 +9911,21 @@
   <div class="wkt-ov" id="wktOv">
     <div class="wkt-wrap">
       <div class="wkt-head"><h2>訓練計時計次器</h2><button type="button" class="wkt-x" id="wktClose">關閉</button></div>
-      <div class="wkt-today" id="wktToday"></div>
       <div class="wkt-week" id="wktWeek"></div>
+      <div class="wkt-today" id="wktToday"></div>
       <div class="wkt-tabs" id="wktTabs"></div>
-      <div class="wkt-set">
+      <details class="wkt-opt">
+        <summary><span>設定</span><small id="wktSetSum"></small></summary>
+        <div class="wkt-set">
         <label>本週是<select id="wktWk"><option value="1">第1週</option><option value="2">第2週</option></select></label>
         <label>開始緩衝<select id="wktPrep"><option value="3">3 秒</option><option value="5" selected>5 秒</option><option value="10">10 秒</option></select></label>
         <label>組間休息<select id="wktRest"><option value="60">60 秒</option><option value="90" selected>90 秒</option><option value="120">2 分鐘</option></select></label>
         <label>訓練階段<select id="wktLv"><option value="0" selected>階段1：3×5（第1–3週）</option><option value="1">階段2：3×8（第4–6週）</option><option value="2">階段3：3×10–12（第7週起）</option></select></label>
         <label>次數計法<select id="wktAuto"><option value="0">手動點一下</option><option value="1" selected>自動節奏</option></select></label>
-      </div>
+        </div>
+      </details>
       <div id="wktList"></div>
+      <div class="wkt-go" id="wktGo"><button type="button" id="wktStart"></button></div>
     </div>
     <div class="wkt-run" id="wktRun" aria-live="polite">
       <h3 id="wktRn"></h3><div class="wkt-sub" id="wktRs"></div><div class="wkt-note" id="wktRt"></div>
@@ -9966,6 +9986,7 @@
     var TABS = { W: "暖身", A: "訓練A", B: "訓練B", P: "收操", C: "走路慢跑" }, tab = "A", done = {}, R = null, tm = null, ac = null, wl = null;
     var $ = function (i) { return document.getElementById(i); };
     var ov = $("wktOv"); if (!ov) return;
+    var saved = jget("wktDone", {}); if (saved.date === today()) done = saved.done || {};
     var IDS = ["wktPrep", "wktRest", "wktLv", "wktAuto"];
     try { var sv = JSON.parse(localStorage.getItem("wktSettings3") || "{}"); IDS.forEach(function (i) { if (sv[i]) $(i).value = sv[i]; }); } catch (e) { }
     function C() { return { prep: +$("wktPrep").value || 5, rest: +$("wktRest").value || 90, lv: +$("wktLv").value || 0, auto: $("wktAuto").value === "1" }; }
@@ -9988,18 +10009,38 @@
     }
     function tpText(e) { return tpOf(e).map(function (x) { return x[0] + x[1] + "秒"; }).join("・"); }
     function renderList() {
-      $("wktTabs").innerHTML = Object.keys(TABS).map(function (k) { return '<button type="button" class="' + (k === tab ? "on" : "") + '" data-t="' + k + '">' + TABS[k] + '</button>'; }).join("");
+      var todays = plan(selDay, curWk()).ch.map(function (c) { return c[1]; });
+      $("wktTabs").innerHTML = Object.keys(TABS).map(function (k) { return '<button type="button" class="' + (k === tab ? "on" : todays.indexOf(k) > -1 ? "plan" : "") + '" data-t="' + k + '">' + TABS[k] + '</button>'; }).join("");
+      var sel = function (i) { var s = $(i); return s.options[s.selectedIndex].text; };
+      $("wktSetSum").textContent = "第" + curWk() + "週・" + sel("wktLv").split("（")[0] + "・休息" + sel("wktRest") + "・" + sel("wktAuto");
+      renderGo();
       if (tab === "C") { renderC(); return; }
       $("wktList").innerHTML = D[tab].map(function (e, i) {
         return '<button type="button" class="wkt-ex' + (done[tab + i] ? " done" : "") + '" data-i="' + i + '"><span><b>' + (i + 1) + ". " + e.n + '</b><small>' + nsets(e) + " 組 × " + eff(e).rg + (e.side && !e.fixed ? "（每側）" : "") + '</small></span><span class="go">' + (done[tab + i] ? "已完成" : "開始") + '</span></button>';
       }).join("");
     }
+    function nextIn(k) { for (var i = 0; D[k] && i < D[k].length; i++) if (!done[k + i]) return i; return -1; }
+    /* 目前分頁還有沒做的就接著做；做完了就換到當天課表的下一段 */
+    function nextStep(k) {
+      var i = nextIn(k); if (i > -1) return { t: k, i: i, label: "：" + D[k][i].n + "（" + (i + 1) + "/" + D[k].length + "）" };
+      var ch = plan(selDay, curWk()).ch.map(function (c) { return c[1]; }), at = ch.indexOf(k);
+      for (var j = at + 1; at > -1 && j < ch.length; j++) { var n = nextIn(ch[j]); if (n > -1) return { t: ch[j], i: n, next: true, label: "下一段：" + TABS[ch[j]] }; }
+      return null;
+    }
+    function renderGo() {
+      var box = $("wktGo"), b = $("wktStart");
+      box.style.display = tab === "C" ? "none" : "";
+      if (tab === "C") return;
+      var n = nextStep(tab);
+      b.disabled = !n;
+      b.textContent = !n ? "這一段完成了 ✓" : n.next ? "▶ " + n.label : "▶ 開始" + n.label;
+    }
+    $("wktStart").onclick = function () { var n = nextStep(tab); if (!n) return; tab = n.t; renderList(); start(n.i); };
     $("wktTabs").onclick = function (ev) { var t = ev.target.dataset.t; if (t) { tab = t; renderList(); } };
     $("wktList").onclick = function (ev) { if (ev.target.tagName === "INPUT" || ev.target.tagName === "SELECT") return; var b = ev.target.closest(".wkt-ex"); if (!b) return; if (b.dataset.iv) openIv(b.dataset.iv); else if (b.dataset.id) startC(b.dataset.id); else start(+b.dataset.i); };
     $("wktList").onchange = function (ev) { var k = ev.target.dataset.ivn; if (k) { jset("wktIvN_" + k, +ev.target.value); renderC(); return; } var id = ev.target.dataset.tg; if (id) { var t = jget("wktTgt", {}); t[id] = Math.max(1, Math.min(300, +ev.target.value || 1)); jset("wktTgt", t); renderC(); } };
-    $("wktToday").onclick = function (ev) { var t = ev.target.dataset.t; if (t) { tab = t; renderList(); $("wktTabs").scrollIntoView({ behavior: "smooth" }); } };
-    $("wktWeek").onclick = function (ev) { var b = ev.target.closest(".wkt-day"); if (b) { selDay = +b.dataset.d; renderSched(); } };
-    $("wktWk").onchange = function () { jset("wktWeek", { v: $("wktWk").value, idx: wIdx() }); renderSched(); };
+    $("wktWeek").onclick = function (ev) { var b = ev.target.closest(".wkt-day"); if (b) { selDay = +b.dataset.d; var p = plan(selDay, curWk()); if (p.first) tab = p.first; renderSched(); renderList(); } };
+    $("wktWk").onchange = function () { jset("wktWeek", { v: $("wktWk").value, idx: wIdx() }); var p = plan(selDay, curWk()); if (p.first) tab = p.first; renderSched(); renderList(); };
     IDS.forEach(function (i) { $(i).onchange = function () { try { var o = {}; IDS.forEach(function (k) { o[k] = $(k).value; }); localStorage.setItem("wktSettings3", JSON.stringify(o)); } catch (e) { } renderList(); }; });
     var openBtn = $("jumpTimerBtn");
     if (openBtn) openBtn.addEventListener("click", function () { ov.classList.add("open"); document.body.style.overflow = "hidden"; selDay = (new Date().getDay() + 6) % 7; var p = plan(selDay, curWk()); if (p.first) tab = p.first; renderSched(); renderList(); });
@@ -10147,7 +10188,7 @@
     function renderSched() {
       var wk = curWk(), td = (new Date().getDay() + 6) % 7, di = selDay, p = plan(di, wk);
       $("wktWk").value = "" + wk;
-      $("wktToday").innerHTML = '<h4>' + (di === td ? '今天・' : '') + '週' + WD[di] + '（第' + wk + '週）</h4><p>' + p.t + '</p><div class="wkt-chips">' + p.ch.map(function (c) { return '<button type="button" data-t="' + c[1] + '">' + c[0] + '</button>'; }).join("") + '</div>';
+      $("wktToday").innerHTML = '<h4>' + (di === td ? '今天・' : '') + '週' + WD[di] + '（第' + wk + '週）</h4><p>' + p.t + '</p>';
       $("wktWeek").innerHTML = WD.map(function (w, i) { return '<button type="button" data-d="' + i + '" class="wkt-day' + (i === td ? " on" : "") + (i === di ? " sel" : "") + (i === 6 ? " rest" : "") + '">週' + w + '<b>' + plan(i, wk).s + '</b></button>'; }).join("");
     }
 
@@ -10171,7 +10212,7 @@
     function finishStep() {
       var cur = R.st[R.i], nx = R.st[R.i + 1];
       setEndSnd();
-      if (!nx) { R.ph = "done"; done[R.key] = 1; draw(); return; }
+      if (!nx) { R.ph = "done"; done[R.key] = 1; jset("wktDone", { date: today(), done: done }); draw(); return; }
       R.i++;
       if (nx.set !== cur.set) { R.ph = "rest"; R.left = (R.e.rs != null ? R.e.rs : R.c.rest); draw(); } else enterPrep();
     }
@@ -10189,7 +10230,7 @@
     function bump(d) { if (!R || R.ph !== "work" || R.e.t || R.paused) return; R.reps = Math.max(0, R.reps + d); if (d > 0) repSnd(R.reps); draw(); }
     function draw() {
       if (R.cardio) { drawC(); return; }
-      $("wktSkip").style.display = ""; $("wktSkip").textContent = "跳過"; $("wktEnd").textContent = "結束";
+      $("wktSkip").style.display = R.ph === "done" ? "none" : ""; $("wktSkip").textContent = "跳過"; $("wktEnd").textContent = R.ph === "done" ? "返回清單" : "結束";
       var e = R.e, st = R.st[R.i], m = $("wktMain");
       $("wktRn").textContent = e.n; $("wktRt").textContent = e.d;
       $("wktRs").textContent = R.ph === "done" ? "全部完成" : "第 " + st.set + " / " + R.ns + " 組" + (st.side ? "・" + st.side + (e.t ? "側" : "邊") : "");
@@ -10205,12 +10246,12 @@
           else $("wktHint").textContent = "每做完一下，點一下畫面。建議節奏：" + tpText(e) + cue;
           $("wktBig").textContent = R.reps + " / " + e.r; m.textContent = R.reps >= e.r ? "完成這組 ✓" : "完成這組";
         }
-      } else { $("wktPhase").textContent = "太棒了"; $("wktBig").textContent = "✓"; $("wktHint").textContent = e.n + " 已完成"; m.textContent = "返回清單"; }
+      } else { $("wktPhase").textContent = "太棒了"; $("wktBig").textContent = "✓"; $("wktHint").textContent = e.n + " 已完成"; var nx = nextStep(R.key.charAt(0)); m.textContent = !nx ? "完成，返回清單" : nx.next ? nx.label + " ▶" : "下一個" + nx.label + " ▶"; }
       $("wktPause").style.display = R.ph === "done" ? "none" : "";
       $("wktPause").textContent = R.paused ? "繼續" : "暫停";
     }
     $("wktStage").onclick = function () { if (R && R.ph === "work" && !R.c.auto) bump(1); };
-    $("wktMain").onclick = function () { if (!R) return; if (R.cardio) { if (R.ph === "prep") enterWorkC(); else if (R.ph === "work") { R.paused = !R.paused; saveAcc(); drawC(); } else end(); return; } if (R.ph === "prep") enterWork(); else if (R.ph === "rest") enterPrep(); else if (R.ph === "work") finishStep(); else end(); };
+    $("wktMain").onclick = function () { if (!R) return; if (R.cardio) { if (R.ph === "prep") enterWorkC(); else if (R.ph === "work") { R.paused = !R.paused; saveAcc(); drawC(); } else end(); return; } if (R.ph === "prep") enterWork(); else if (R.ph === "rest") enterPrep(); else if (R.ph === "work") finishStep(); else { var nx = nextStep(R.key.charAt(0)); if (nx) { tab = nx.t; renderList(); start(nx.i); } else end(); } };
     $("wktPause").onclick = function () { if (R) { R.paused = !R.paused; draw(); } };
     $("wktSkip").onclick = function () { if (R && R.cardio) { end(true); return; } if (R && R.ph !== "done") { if (R.ph === "work" || R.ph === "prep") finishStep(); else enterPrep(); } };
     $("wktEnd").onclick = function () { if (R && R.cardio && R.acc - R.acc0 > 1 && !confirm("不儲存這次的時間？本次 " + fmt(R.acc - R.acc0) + " 會被捨棄。")) return; end(false); };
