@@ -108,7 +108,7 @@
       border-radius: 999px;
       background: var(--card);
       white-space: nowrap;
-      cursor: pointer;
+      cursor: default;
       flex: none;
     }
 
@@ -2603,6 +2603,9 @@
     .manual-pane .sheet-body { overflow: visible; padding: 0; }
     .manual-pane .sheet-footer { padding: 12px 0 0; margin-top: 12px; border-radius: 0; }
 
+    #secSettings { width: 100%; max-width: 560px; max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); overflow-y: auto; margin: 0; }
+    #secSettings .section-head { cursor: default; justify-content: space-between; }
+
     #secSnackNow {
       width: 100%; max-width: 560px; max-height: calc(100vh - 150px); max-height: calc(100dvh - 150px); overflow-y: auto; margin: 0;
     }
@@ -3338,7 +3341,7 @@
           <button id="nextDay" aria-label="後一天">›</button>
           <button type="button" class="cal-open-btn" id="calendarOpenBtn" title="日曆選日期" aria-label="日曆選日期">📅</button>
         </div>
-        <div class="sync-dot" id="syncDot" title="點擊查看同步設定"><span class="dot"></span><span id="syncLabel">本機儲存</span>
+        <div class="sync-dot" id="syncDot" title="同步狀態（設定在「更多」裡）"><span class="dot"></span><span id="syncLabel">本機儲存</span>
         </div>
       </div>
       <div class="profile-tabs" id="profileFloatCol">
@@ -4060,10 +4063,11 @@
     </div>
 
     <!-- 設定 -->
-    <div class="section collapsed" id="secSettings">
-      <div class="section-head" data-toggle="secSettings">
+    <div class="logs-overlay" id="settingsOverlay">
+    <div class="section" id="secSettings" role="dialog" aria-modal="true" aria-label="資料同步設定">
+      <div class="section-head">
         <h2>資料同步設定（Google 試算表）</h2>
-        <span class="chev">▾</span>
+        <button type="button" class="calendar-close-btn" id="settingsCloseBtn" aria-label="關閉">✕</button>
       </div>
       <div class="section-body">
         <p class="hint">試算表網址已經固定，只要填寫同步密鑰並按「儲存並連線」即可。填過的密鑰會一直保留，不會被清掉。</p>
@@ -4100,6 +4104,8 @@
         </div>
       </div>
     </div>
+
+    </div><!-- /settingsOverlay -->
 
     <footer>資料一律先存在此裝置，操作不會卡著等試算表；設定 Google 試算表網址後會在背景同步、雙邊合併，不會互相蓋掉。<br><small>前端版本 v27-dock-popup</small><br><small id="goalSyncInfo">目標同步：尚未執行</small></footer>
   </div>
@@ -7221,16 +7227,6 @@
       // 過去，而是直接打開對應的固定面板（面板本身固定貼在畫面底部，不需要先
       // 捲到那張卡片才看得到）；「跳到資料同步設定」維持展開＋平滑捲動的舊行為。
       function wireBottomJumpButtons() {
-        function jumpTo(sectionId, focusId) {
-          var sec = document.getElementById(sectionId);
-          if (!sec) return;
-          sec.classList.remove('collapsed');
-          sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          if (focusId) {
-            var focusEl = document.getElementById(focusId);
-            if (focusEl) setTimeout(function () { focusEl.focus(); }, 350);
-          }
-        }
         var moreBtn = document.getElementById('jumpMoreBtn');
         var moreGroup = document.getElementById('moreJumpGroup');
         function setMore(open) {
@@ -7257,7 +7253,11 @@
         var foodBtn = document.getElementById('jumpFoodListBtn');
         if (foodBtn) foodBtn.addEventListener('click', function () { openFoodAddSheet(); });
         var settingsBtn = document.getElementById('jumpSettingsBtn');
-        if (settingsBtn) settingsBtn.addEventListener('click', function () { jumpTo('secSettings'); });
+        if (settingsBtn) settingsBtn.addEventListener('click', function () { settingsOv.classList.add('open'); });
+        var settingsOv = document.getElementById('settingsOverlay');
+        var closeSettings = function () { settingsOv.classList.remove('open'); };
+        document.getElementById('settingsCloseBtn').addEventListener('click', closeSettings);
+        settingsOv.addEventListener('click', function (e) { if (e.target === settingsOv) closeSettings(); });
       }
 
       // ---------- event wiring ----------
@@ -8960,10 +8960,6 @@
       function wireSettings() {
         document.getElementById('sheetUrl').value = state.settings.sheetUrl || '';
         document.getElementById('sheetToken').value = state.settings.token || '';
-        document.getElementById('syncDot').addEventListener('click', function () {
-          document.getElementById('secSettings').classList.remove('collapsed');
-          document.getElementById('sheetToken').focus();
-        });
         var syncFloatBtn = document.getElementById('syncFloatBtn');
         if (syncFloatBtn) syncFloatBtn.addEventListener('click', doManualResync);
         updateSyncFloatBtn();
