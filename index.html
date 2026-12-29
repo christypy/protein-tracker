@@ -2609,37 +2609,62 @@
     #secSnackNow .section-head { cursor: default; }
 
     #secWorkout {
-      width: 100%; max-width: 560px; max-height: calc(100vh - 150px); max-height: calc(100dvh - 150px); overflow-y: auto; margin: 0;
+      width: 100%; max-width: 560px; height: calc(100vh - 40px); height: calc(100dvh - 40px); margin: 0;
+      display: flex; flex-direction: column; overflow: hidden;
     }
-    #secWorkout .section-head { cursor: default; }
-    #secWorkout .section-head .head-btn { margin-right: 8px; }
-
-    .wk-toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px 10px;
-    }
-
-    .wk-toolbar .tool-btn {
-      margin-left: auto;
-    }
-
-    .wk-summary {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 2px 14px;
-      font-size: 12px;
-      color: var(--ink-soft);
-    }
-
-    .wk-summary b {
-      font-family: var(--font-num);
-      font-size: 15px;
-      color: var(--ink);
-      margin-right: 2px;
-    }
+    .wk-top { flex: none; padding: 12px 18px 10px; border-bottom: 1px solid var(--line); }
+    .wk-title-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .wk-title-row h2 { margin: 0; font-family: var(--font-display); font-size: 16px; }
+    .wk-tabs, .wk-seg { display: flex; gap: 4px; padding: 4px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
+    .wk-tabs button, .wk-seg button { flex: 1; min-height: 36px; border: 0; border-radius: 9px; background: none; color: var(--ink-soft); font-family: var(--font-body); font-size: 13px; font-weight: 700; cursor: pointer; }
+    .wk-tabs button.active { background: var(--protein-dark); color: #fff; }
+    .wk-seg { margin-bottom: 6px; }
+    .wk-seg button.active { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
+    #secWorkout > .section-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-top: 12px; }
+    #secWorkout[data-tab="log"] #wkTrendPane, #secWorkout[data-tab="trend"] #wkLogPane, #secWorkout[data-tab="trend"] .wk-foot { display: none; }
+    .wk-foot { flex: none; display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); }
+    .wk-foot .btn { min-height: 48px; }
+    .wk-days { display: flex; align-items: stretch; gap: 4px; margin-bottom: 10px; }
+    #wkDays { flex: 1; display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+    .wk-days button { border: 1px solid transparent; border-radius: 10px; background: none; color: var(--ink); font-family: var(--font-body); cursor: pointer; padding: 4px 0; min-width: 0; }
+    .wk-days > button { width: 24px; font-size: 18px; color: var(--ink-soft); }
+    #wkDays small { display: block; font-size: 10px; color: var(--ink-soft); }
+    #wkDays b { font-family: var(--font-num); font-size: 14px; }
+    #wkDays i { display: block; width: 5px; height: 5px; margin: 2px auto 0; border-radius: 50%; }
+    #wkDays .has i { background: var(--protein-dark); }
+    #wkDays .today { border-color: var(--line); }
+    #wkDays .sel { background: var(--protein-tint); border-color: var(--protein-dark); }
+    .wk-summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .wk-summary.three { grid-template-columns: repeat(3, 1fr); }
+    .wk-summary > div { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 7px 4px; text-align: center; }
+    .wk-summary b { display: block; font-family: var(--font-num); font-size: 18px; color: var(--ink); }
+    .wk-summary span { font-size: 11px; color: var(--ink-soft); }
+    .wk-summary em { display: block; font-style: normal; font-size: 11px; color: var(--ink-soft); }
+    .wk-cmp { display: inline-flex; gap: 6px; align-items: baseline; margin-top: 4px; font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+    .wk-cmp small { font-weight: 400; color: var(--ink-soft); }
+    .wk-cmp.up, .wk-summary em.up { color: var(--protein-dark); }
+    .wk-cmp.down, .wk-summary em.down { color: var(--danger); }
+    .wk-h { margin: 20px 0 8px; font-family: var(--font-display); font-size: 14px; }
+    #wkTrendPane > .wk-h:first-child { margin-top: 0; }
+    .wk-h small { font-weight: 400; font-size: 11px; color: var(--ink-soft); margin-left: 6px; }
+    .wk-chart { display: block; width: 100%; height: auto; margin-top: 4px; }
+    .wk-chart rect { fill: var(--protein); opacity: .55; }
+    .wk-chart rect.now { fill: var(--protein-dark); opacity: 1; }
+    .wk-chart text { font-size: 10px; fill: var(--ink-soft); text-anchor: middle; font-family: var(--font-num); }
+    .wk-chart text.val { fill: var(--ink); font-weight: 700; }
+    .wk-chart polyline { fill: none; stroke: var(--protein-dark); stroke-width: 2.5; stroke-linejoin: round; }
+    .wk-chart circle { fill: var(--protein-dark); }
+    .wk-part-bar { display: grid; grid-template-columns: 44px 1fr 52px; align-items: center; gap: 8px; margin-bottom: 7px; font-size: 13px; }
+    .wk-part-bar i { display: block; height: 7px; border-radius: 4px; background: var(--protein-dark); }
+    .wk-part-bar i.old { background: var(--protein); opacity: .35; margin-top: 2px; }
+    .wk-part-bar b { text-align: right; font-family: var(--font-num); }
+    .wk-part-bar b small { font-weight: 400; color: var(--ink-soft); }
+    #wkTrendName { width: 100%; min-height: 40px; font: inherit; padding: 4px 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); }
+    .wk-pr { font-size: 13px; margin: 8px 0 4px; }
+    .wk-hist { display: flex; gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13px; font-family: var(--font-num); }
+    .wk-hist b { width: 44px; flex: none; }
+    .wk-more { margin-top: 14px; }
+    .wk-more > summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--protein-dark); padding: 8px 0; }
 
     .wk-part-block {
       margin-top: 16px;
@@ -3700,19 +3725,32 @@
          某一組力竭、休息比較久或次數不同，可以在「逐組調整」裡個別標出來。
          新增／編輯都是固定貼在畫面下方的面板（workoutEditBox），跟飲食的操作方式一致。 -->
     <div class="logs-overlay" id="workoutOverlay">
-    <div class="section" id="secWorkout">
-      <div class="section-head">
-        <h2>🏋️ 運動紀錄</h2>
-        <button type="button" class="btn btn-primary head-btn" id="wkOpenBtn">＋ 新增運動</button>
-        <button type="button" class="calendar-close-btn" id="wkOverlayCloseBtn" aria-label="關閉">✕</button>
+    <div class="section" id="secWorkout" data-tab="log">
+      <div class="wk-top">
+        <div class="wk-title-row">
+          <h2>運動紀錄</h2>
+          <button type="button" class="calendar-close-btn" id="wkOverlayCloseBtn" aria-label="關閉">✕</button>
+        </div>
+        <div class="wk-tabs" id="wkTabs" role="tablist">
+          <button type="button" role="tab" class="active" data-wk-tab="log">紀錄</button>
+          <button type="button" role="tab" data-wk-tab="trend">趨勢</button>
+        </div>
       </div>
       <div class="section-body">
-        <p class="hint">點一下動作可以編輯，向左滑可以刪除。訓練量＝重量 × 次數（每手重量以兩手計，自體重量不計）。</p>
-        <div class="wk-toolbar">
+        <div id="wkLogPane">
+          <div class="wk-days">
+            <button type="button" data-wk-shift="-7" aria-label="前一週">‹</button>
+            <div id="wkDays"></div>
+            <button type="button" data-wk-shift="7" aria-label="後一週">›</button>
+          </div>
           <div class="wk-summary" id="wkSummary"></div>
-          <button type="button" class="tool-btn" id="wkCopyOpenBtn">複製過去的訓練</button>
+          <div class="wk-list" id="wkList"></div>
         </div>
-        <div class="wk-list" id="wkList"></div>
+        <div id="wkTrendPane"></div>
+      </div>
+      <div class="wk-foot">
+        <button type="button" class="btn btn-ghost" id="wkCopyOpenBtn">複製過去的訓練</button>
+        <button type="button" class="btn btn-primary" id="wkOpenBtn">＋ 新增運動</button>
       </div>
     </div>
     </div>
@@ -3726,10 +3764,6 @@
       </div>
       <div class="sheet-body">
         <div class="wk-saved-note" id="wkSavedNote" style="display:none;"></div>
-
-        <div class="row">
-          <div class="field"><label>日期</label><input type="date" id="wkDate"></div>
-        </div>
 
         <div class="wk-block">
           <label>部位</label>
@@ -3781,6 +3815,12 @@
           </div>
         </div>
 
+        <details class="wk-more" id="wkMore">
+        <summary>更多選項：日期、休息、逐組調整、備註</summary>
+        <div class="wk-block row">
+          <div class="field"><label>日期</label><input type="date" id="wkDate"></div>
+        </div>
+
         <div class="wk-block">
           <label>組間休息</label>
           <div class="wk-rest-row">
@@ -3799,6 +3839,7 @@
           <input type="text" id="wkNote" placeholder="例如：每組最後幾下肩部抬升代償" autocomplete="off">
           <div class="chip-scroll wk-name-chips" id="wkNoteChips"></div>
         </div>
+        </details>
 
         <div class="wk-preview" id="wkPreview"></div>
       </div>
@@ -9098,22 +9139,68 @@
         }).sort(wkByOrder);
       }
 
+      function wkMine() {
+        var p = activeProfile();
+        return state.workouts.filter(function (w) { return (w.person || 'A') === p && w.date; });
+      }
+      function wkAddDays(dateStr, n) { var d = wkDateObj(dateStr); d.setDate(d.getDate() + n); return fmtDate(d); }
+      function wkMonday(dateStr) { return wkAddDays(dateStr, -((wkDateObj(dateStr).getDay() + 6) % 7)); }
+      function wkKey(w) { return (w.name || '').trim(); }
+      /* 換算成總重（每手 × 2），不同記法之間才能比較 */
+      function wkTotalWeight(w) { return w.weight ? w.weight * (w.weightMode === 'perHand' ? 2 : 1) : 0; }
+
+      /* 跟「同一個動作、更早的最近一天」比：先比最重重量，重量一樣再比最多次數 */
+      function wkCompareHtml(w, all) {
+        var prev = all.filter(function (x) { return wkKey(x) === wkKey(w) && x.date < w.date; });
+        if (!prev.length) return '';
+        var last = prev.reduce(function (m, x) { return x.date > m ? x.date : m; }, '');
+        var day = function (list) {
+          var top = Math.max.apply(null, list.map(wkTotalWeight));
+          var reps = 0;
+          list.filter(function (x) { return wkTotalWeight(x) === top; }).forEach(function (x) {
+            wkSetList(x).forEach(function (s) { reps = Math.max(reps, s.reps); });
+          });
+          return { kg: top, reps: reps };
+        };
+        var now = day(all.filter(function (x) { return wkKey(x) === wkKey(w) && x.date === w.date; }));
+        var old = day(prev.filter(function (x) { return x.date === last; }));
+        var d = now.kg - old.kg, unit = ' kg';
+        if (d && w.weightMode === 'perHand') { d = d / 2; unit = ' kg／手'; }
+        if (!d) { d = now.reps - old.reps; unit = ' 下'; }
+        var cls = d > 0 ? 'up' : d < 0 ? 'down' : 'same';
+        return '<span class="wk-cmp ' + cls + '">' + (d > 0 ? '↑ ' : d < 0 ? '↓ ' : '') + (d ? wkFmtNum(Math.abs(d)) + unit : '持平') +
+          '<small>比 ' + wkFmtDateShort(last) + '</small></span>';
+      }
+
+      function wkRenderDays(all) {
+        var mon = wkMonday(state.currentDate), has = {};
+        all.forEach(function (w) { has[w.date] = 1; });
+        var html = '';
+        for (var i = 0; i < 7; i++) {
+          var d = wkAddDays(mon, i);
+          html += '<button type="button" data-wk-day="' + d + '" class="' + (d === state.currentDate ? 'sel' : '') + (has[d] ? ' has' : '') + (d === todayStr() ? ' today' : '') + '">' +
+            '<small>' + WEEKDAY_SHORT[wkDateObj(d).getDay()] + '</small><b>' + wkDateObj(d).getDate() + '</b><i></i></button>';
+        }
+        document.getElementById('wkDays').innerHTML = html;
+      }
+
       function renderWorkoutList() {
         var listEl = document.getElementById('wkList');
         var sumEl = document.getElementById('wkSummary');
         if (!listEl || !sumEl) return;
+        var all = wkMine();
+        wkRenderDays(all);
+        wkRenderTrend();
         var items = workoutsForCurrentDate();
         if (!items.length) {
           sumEl.innerHTML = '';
-          listEl.innerHTML = '<div class="empty">這天還沒有運動紀錄，按右上角「＋ 新增運動」開始記錄。</div>';
+          listEl.innerHTML = '<div class="empty">' + wkFmtDateShort(state.currentDate) + ' 還沒有運動紀錄。<br>按「＋ 新增運動」，或直接複製以前的訓練。</div>';
           return;
         }
         var st = wkStats(items);
-        sumEl.innerHTML =
-          '<span><b>' + st.exercises + '</b>個動作</span>' +
-          '<span><b>' + st.sets + '</b>組</span>' +
-          '<span><b>' + st.reps + '</b>下</span>' +
-          (st.volume > 0 ? '<span>訓練量 <b>' + Math.round(st.volume).toLocaleString('en-US') + '</b> kg</span>' : '');
+        var cell = function (v, label) { return '<div><b>' + v + '</b><span>' + label + '</span></div>'; };
+        sumEl.innerHTML = cell(st.exercises, '動作') + cell(st.sets, '組') + cell(st.reps, '下') +
+          cell(Math.round(st.volume).toLocaleString('en-US'), '訓練量 kg');
 
         // 依部位分組，部位的先後順序＝它第一次出現的順序。
         var partOrder = [], byPart = {};
@@ -9127,9 +9214,146 @@
           var gs = wkStats(g);
           return '<div class="wk-part-block">' +
             '<div class="wk-part-head">' + escapeHtml(p) + '<small>' + g.length + ' 個動作・' + gs.sets + ' 組</small></div>' +
-            g.map(wkRowHtml).join('') +
+            g.map(function (w) { return wkRowHtml(w).replace(/<\/div><\/div>$/, wkCompareHtml(w, all) + '</div></div>'); }).join('') +
             '</div>';
         }).join('');
+      }
+
+      // ---------- 趨勢 ----------
+      var wkTrend = { weeks: 8, metric: 'sets', name: '' };
+
+      function wkBarSvg(rows) {
+        var W = 340, H = 150, n = rows.length, step = W / n, bw = Math.min(28, step * 0.62);
+        var max = Math.max.apply(null, rows.map(function (r) { return r.v; })) || 1;
+        return '<svg class="wk-chart" viewBox="0 0 ' + W + ' ' + H + '" role="img">' + rows.map(function (r, i) {
+          var bh = r.v / max * 100, x = i * step + (step - bw) / 2, y = 122 - bh, cx = x + bw / 2;
+          return '<rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + Math.max(bh, 1) + '" rx="4" class="' + (i === n - 1 ? 'now' : '') + '"><title>' + r.label + ' 週：' + r.v + '</title></rect>' +
+            (r.v ? '<text x="' + cx + '" y="' + (y - 4) + '" class="val">' + (r.v >= 10000 ? Math.round(r.v / 1000) + 'k' : r.v) + '</text>' : '') +
+            (n <= 8 || (n - 1 - i) % 2 === 0 ? '<text x="' + cx + '" y="140">' + r.label + '</text>' : '');
+        }).join('') + '</svg>';
+      }
+
+      function wkLineSvg(pts) {
+        var W = 340, H = 150, L = 22, R = 22, n = pts.length;
+        var vals = pts.map(function (p) { return p.v; });
+        var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), span = hi - lo || 1;
+        var X = function (i) { return n === 1 ? W / 2 : L + i * (W - L - R) / (n - 1); };
+        var Y = function (v) { return hi === lo ? 70 : 112 - (v - lo) / span * 88; };
+        var every = Math.ceil(n / 6);
+        return '<svg class="wk-chart" viewBox="0 0 ' + W + ' ' + H + '" role="img">' +
+          '<polyline points="' + pts.map(function (p, i) { return X(i) + ',' + Y(p.v); }).join(' ') + '"/>' +
+          pts.map(function (p, i) {
+            var show = (n - 1 - i) % every === 0;
+            return '<circle cx="' + X(i) + '" cy="' + Y(p.v) + '" r="4"><title>' + p.label + '：' + wkFmtNum(p.v) + '</title></circle>' +
+              (show ? '<text x="' + X(i) + '" y="' + (Y(p.v) - 9) + '" class="val">' + wkFmtNum(p.v) + '</text><text x="' + X(i) + '" y="140">' + p.label + '</text>' : '');
+          }).join('') + '</svg>';
+      }
+
+      function wkSeg(attr, items, cur) {
+        return '<div class="wk-seg">' + items.map(function (x) {
+          return '<button type="button" data-' + attr + '="' + x[0] + '" class="' + (String(x[0]) === String(cur) ? 'active' : '') + '">' + x[1] + '</button>';
+        }).join('') + '</div>';
+      }
+
+      function wkRenderTrend() {
+        var el = document.getElementById('wkTrendPane');
+        var sec = document.getElementById('secWorkout');
+        if (!el || sec.getAttribute('data-tab') !== 'trend') return;
+        var all = wkMine().filter(function (w) { return w.date <= todayStr(); });
+        if (!all.length) { el.innerHTML = '<div class="empty">還沒有運動紀錄，記幾次之後這裡就會出現趨勢。</div>'; return; }
+
+        // 每週
+        var thisMon = wkMonday(todayStr()), weeks = [];
+        for (var i = wkTrend.weeks - 1; i >= 0; i--) {
+          var from = wkAddDays(thisMon, -7 * i), to = wkAddDays(from, 6);
+          var list = all.filter(function (w) { return w.date >= from && w.date <= to; });
+          var st = wkStats(list), days = {};
+          list.forEach(function (w) { days[w.date] = 1; });
+          weeks.push({ from: from, list: list, label: wkFmtDateShort(from), sets: st.sets, volume: Math.round(st.volume), days: Object.keys(days).length });
+        }
+        var cur = weeks[weeks.length - 1], prev = weeks[weeks.length - 2];
+        var card = function (label, k) {
+          var d = cur[k] - prev[k];
+          return '<div><b>' + cur[k].toLocaleString('en-US') + '</b><span>' + label + '</span><em class="' + (d > 0 ? 'up' : d < 0 ? 'down' : '') + '">' +
+            (d ? (d > 0 ? '↑' : '↓') + Math.abs(d).toLocaleString('en-US') : '持平') + '</em></div>';
+        };
+        var html = '<h3 class="wk-h">本週 <small>跟上週比</small></h3><div class="wk-summary three">' + card('訓練天數', 'days') + card('組數', 'sets') + card('訓練量 kg', 'volume') + '</div>';
+
+        html += '<h3 class="wk-h">每週變化</h3>' +
+          wkSeg('wk-metric', [['sets', '組數'], ['volume', '訓練量'], ['days', '天數']], wkTrend.metric) +
+          wkSeg('wk-weeks', [[4, '4 週'], [8, '8 週'], [12, '12 週']], wkTrend.weeks) +
+          wkBarSvg(weeks.map(function (w) { return { label: w.label, v: w[wkTrend.metric] }; }));
+
+        // 各部位本週組數
+        var parts = [];
+        WK_PARTS.concat(all.map(function (w) { return w.part; })).forEach(function (p) { if (parts.indexOf(p) === -1) parts.push(p); });
+        var sets = function (week, p) { return wkStats(week.list.filter(function (w) { return w.part === p; })).sets; };
+        var rows = parts.map(function (p) { return { p: p, now: sets(cur, p), old: sets(prev, p) }; }).filter(function (r) { return r.now || r.old; });
+        var top = Math.max.apply(null, rows.map(function (r) { return Math.max(r.now, r.old); }).concat(1));
+        html += '<h3 class="wk-h">各部位組數 <small>深色＝本週，淺色＝上週</small></h3>' + (rows.length ? rows.map(function (r) {
+          return '<div class="wk-part-bar"><span>' + escapeHtml(r.p) + '</span><div><i style="width:' + r.now / top * 100 + '%"></i><i class="old" style="width:' + r.old / top * 100 + '%"></i></div><b>' + r.now + '<small>／' + r.old + '</small></b></div>';
+        }).join('') : '<p class="hint">這兩週還沒有紀錄。</p>');
+
+        // 單一動作的進步
+        var count = {};
+        all.forEach(function (w) { var k = wkKey(w); if (k) { (count[k] = count[k] || {})[w.date] = 1; } });
+        var names = Object.keys(count).sort(function (a, b) { return Object.keys(count[b]).length - Object.keys(count[a]).length || a.localeCompare(b); });
+        if (names.length) {
+          if (names.indexOf(wkTrend.name) === -1) wkTrend.name = names[0];
+          var mine = all.filter(function (w) { return wkKey(w) === wkTrend.name; }).sort(function (a, b) { return a.date.localeCompare(b.date); });
+          var latest = mine[mine.length - 1];
+          var weighted = mine.some(function (w) { return w.weight; });
+          var half = latest.weightMode === 'perHand' ? 2 : 1;
+          var byDate = {}, order = [];
+          mine.forEach(function (w) {
+            if (!byDate[w.date]) { byDate[w.date] = []; order.push(w.date); }
+            byDate[w.date].push(w);
+          });
+          var pts = order.map(function (d) {
+            var v = 0;
+            byDate[d].forEach(function (w) {
+              if (weighted) v = Math.max(v, wkTotalWeight(w) / half);
+              else wkSetList(w).forEach(function (s) { v = Math.max(v, s.reps); });
+            });
+            return { date: d, label: wkFmtDateShort(d), v: v };
+          });
+          var unit = weighted ? (half === 2 ? 'kg／手' : 'kg') : '下';
+          var best = pts.reduce(function (m, p) { return p.v >= m.v ? p : m; }, pts[0]);
+          var diff = pts[pts.length - 1].v - pts[0].v;
+          html += '<h3 class="wk-h">單一動作進步</h3><select id="wkTrendName">' + names.map(function (n) {
+            return '<option value="' + escapeHtml(n) + '"' + (n === wkTrend.name ? ' selected' : '') + '>' + escapeHtml(n) + '（' + Object.keys(count[n]).length + ' 次）</option>';
+          }).join('') + '</select>' +
+            '<p class="wk-pr">最佳 <b>' + wkFmtNum(best.v) + ' ' + unit + '</b>（' + best.label + '）' +
+            (pts.length > 1 ? '　從第一次到現在 <b>' + (diff > 0 ? '+' : '') + wkFmtNum(diff) + ' ' + unit + '</b>' : '　再記一次就能看到變化') + '</p>' +
+            '<p class="hint" style="margin:0;">' + (weighted ? '每次最重的重量' : '每次單組最多下數') + '（最近 12 次）</p>' +
+            wkLineSvg(pts.slice(-12)) +
+            order.slice(-5).reverse().map(function (d) {
+              return '<div class="wk-hist"><b>' + wkFmtDateShort(d) + '</b><span>' + byDate[d].map(function (w) {
+                return (w.weight ? wkFmtNum(w.weight) + 'kg' + (w.weightMode === 'perHand' ? '／手' : '') : '自重') + ' ' + wkSetList(w).map(function (s) { return s.reps; }).join('·');
+              }).join('<br>') + '</span></div>';
+            }).join('');
+        }
+        el.innerHTML = html;
+      }
+
+      function wireWorkoutTabs() {
+        var sec = document.getElementById('secWorkout');
+        sec.addEventListener('click', function (e) {
+          var t = e.target.closest('button');
+          if (!t) return;
+          if (t.dataset.wkTab) {
+            sec.setAttribute('data-tab', t.dataset.wkTab);
+            Array.prototype.forEach.call(document.querySelectorAll('#wkTabs button'), function (b) { b.classList.toggle('active', b === t); });
+            sec.querySelector('.section-body').scrollTop = 0;
+            wkRenderTrend();
+          } else if (t.dataset.wkDay) { state.currentDate = t.dataset.wkDay; renderAll(); }
+          else if (t.dataset.wkShift) { state.currentDate = wkAddDays(state.currentDate, Number(t.dataset.wkShift)); renderAll(); }
+          else if (t.dataset.wkMetric) { wkTrend.metric = t.dataset.wkMetric; wkRenderTrend(); }
+          else if (t.dataset.wkWeeks) { wkTrend.weeks = Number(t.dataset.wkWeeks); wkRenderTrend(); }
+        });
+        sec.addEventListener('change', function (e) {
+          if (e.target.id === 'wkTrendName') { wkTrend.name = e.target.value; wkRenderTrend(); }
+        });
       }
 
       // ---------- 資料存取（本機＋背景同步） ----------
@@ -9463,6 +9687,7 @@
         wkShowNote('', false);
         wkFillInputs();
         wkRenderAll();
+        document.getElementById('wkMore').open = !!(w && (w.note || Object.keys(w.overrides || {}).length));
         var box = document.getElementById('workoutEditBox');
         box.style.display = 'flex';
         box.querySelector('.sheet-body').scrollTop = 0;
@@ -9797,6 +10022,7 @@
       }
 
       function wireWorkout() {
+        wireWorkoutTabs();
         document.getElementById('wkOpenBtn').addEventListener('click', function (e) {
           e.stopPropagation();
           openWorkoutSheet(null);
