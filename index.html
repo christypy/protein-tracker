@@ -3322,6 +3322,16 @@
     .iv-rounds div{text-align:center;padding:8px 4px;border-radius:10px;background:var(--paper);border:1px solid var(--line);font-size:13px;color:var(--ink-soft)}
     .iv-rounds div.on{border-color:var(--ink);color:var(--ink);font-weight:700}
     .iv-rounds div.done{background:var(--protein-tint);border-color:var(--protein);color:var(--protein-dark)}
+    /* 手機防止自動放大：iOS 點到字級小於 16px 的輸入框／下拉選單時會自動放大畫面，
+       切回視窗時焦點還原也會再放大一次。觸控裝置一律至少 16px。 */
+    @media (pointer: coarse) {
+      html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; }
+      input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: 16px !important; }
+      /* 原本就比 16px 大的欄位維持原大小 */
+      .bx-input input[type=number] { font-size: 18px !important; }
+      .wk-stepper input[type=number] { font-size: 17px !important; }
+    }
+
 </style>
 </head>
 
