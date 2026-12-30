@@ -7802,8 +7802,9 @@
 
       // 讀出手動輸入表單目前填的內容；protein 沒有有效值時回傳 null（代表這一列還沒填）。
       function readManualFormEntry() {
-        var protein = Number(document.getElementById('manualProtein').value);
-        if (!protein || protein <= 0) return null;
+        var proteinRaw = document.getElementById('manualProtein').value;
+        var protein = Number(proteinRaw);
+        if (proteinRaw === '' || !(protein >= 0)) return null; // 0 是有效值（例如飲料），空白才算沒填
         var name = document.getElementById('manualName').value.trim() || '手動紀錄';
         var fat = Number(document.getElementById('manualFat').value) || 0;
         var sugar = Number(document.getElementById('manualSugar').value) || 0;
@@ -7969,7 +7970,7 @@
         // 最後一次全部送出、自動合併成同一餐（groupId 相同）。
         document.getElementById('manualAddItemBtn').addEventListener('click', function () {
           var entry = readManualFormEntry();
-          if (!entry) { alert('請先輸入蛋白質克數，再加入清單'); return; }
+          if (!entry) { alert('請先輸入蛋白質克數（沒有就填 0），再加入清單'); return; }
           state.manualBatch.push(entry);
           clearManualForm();
           renderManualBatchList();
@@ -7982,7 +7983,7 @@
           var items = state.manualBatch.slice();
           var current = readManualFormEntry();
           if (current) items.push(current);
-          if (!items.length) { alert('請輸入蛋白質克數，或先把品項加入清單'); return; }
+          if (!items.length) { alert('請輸入蛋白質克數（沒有就填 0），或先把品項加入清單'); return; }
 
           state.manualBatch = [];
           clearManualForm();
