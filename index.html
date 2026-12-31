@@ -3350,6 +3350,90 @@
       body .select-bar { bottom: 90px; }
       body .other-notice { bottom: 90px; }
     }
+    /* ===== 外觀更新：中性底色、無襯線標題、清楚的層次 ===== */
+    :root {
+      --paper: #F1F3F1; --card: #FFFFFF; --ink: #17201B; --ink-soft: #66726A; --line: #E2E7E3;
+      --protein: #2F8A5B; --protein-dark: #1E4E38; --protein-tint: #E5F1EA;
+      --fat: #D08A2E; --carb: #3D78B8; --cal: #7B5FC0; --cal-tint: #EFEBF9;
+      --radius: 18px; --font-display: 'Noto Sans TC', sans-serif;
+      --shadow: 0 1px 3px rgba(23, 32, 27, .07);
+    }
+    body { background-image: none; }
+    .section, .card-block { border-color: transparent; }
+    .preset-hint { display: none; }
+    .cal-open-btn { display: inline-grid; place-items: center; padding: 0; }
+
+    @media (min-width: 1220px) {
+      :root {
+        --main-w: clamp(380px, 27vw, 430px);
+        --logs-w: min(980px, calc(100vw - var(--main-w) - 68px));
+        --group-w: calc(var(--main-w) + var(--logs-w) + 20px);
+      }
+      .app { padding: 76px 0 0; }
+      .topbar { position: fixed; top: 0; left: var(--wide-left); width: var(--group-w); margin: 0; padding: 16px 0 12px; border: 0; }
+      .topbar-title { font-size: 20px; }
+      .date-nav { flex: 1; }
+      .date-label { font-size: 16px; min-width: 110px; }
+      footer { text-align: left; padding: 0 6px; opacity: .7; }
+
+      #blockGoal .goal-head { padding: 20px 20px 8px; }
+      #blockGoal .section-body { padding: 8px 20px 20px; }
+      #blockGoal .goal-compact { grid-template-columns: 1fr 1fr; gap: 8px; padding: 0; background: none; border: 0; }
+      #blockGoal .goal-compact-item { background: var(--paper); border-radius: 12px; padding: 10px 12px; gap: 6px; }
+      #blockGoal .gc-label { font-size: 12px; }
+      #blockGoal .gc-value .gc-line:first-child { font-size: 17px; }
+      #blockGoal .goal-compact-bar { height: 6px; background: #D9DFDA; }
+
+      #logsOverlay { top: 76px; bottom: 96px; }
+      #logsOverlay > #blockLogs {
+        height: 100%; max-height: none; overflow: hidden; padding: 0; background: none; box-shadow: none; border: 0;
+        display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto auto minmax(0, 1fr); column-gap: 12px;
+      }
+      #blockLogs .hero-logs-head { grid-area: 1 / 1; margin: 0; padding-left: 4px; }
+      #blockLogs .hero-logs-title { flex: none; font-size: 18px; }
+      #blockLogs .list-toolbar { grid-area: 1 / 2; margin: 0 0 10px; }
+      #logEditHint { grid-area: 2 / 1 / 3 / 3; }
+      #logCombineHint { grid-area: 3 / 1 / 4 / 3; }
+      #logList { grid-area: 4 / 1 / 5 / 3; min-height: 0; }
+
+      .duo { height: 100%; gap: 16px; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
+      .duo-col, .duo-col.active { background: var(--card); border: 0; border-radius: var(--radius); box-shadow: var(--shadow); padding: 0 16px 10px; overflow-y: auto; }
+      .duo-col.active { box-shadow: 0 0 0 2px var(--protein-dark); margin: 2px 0; }
+      .duo-head, .duo-col.active .duo-head { top: 0; padding: 14px 0 12px; border-bottom: 1px solid var(--line); }
+      .duo-name { font-family: var(--font-num); font-size: 22px; }
+      .duo-sum { grid-template-columns: repeat(3, 1fr); gap: 10px 12px; margin-top: 8px; font-size: 11.5px; }
+      .duo-sum .cal { grid-column: 1 / -1; }
+      .duo-sum b { font-size: 16px; line-height: 1.3; }
+      .duo-sum .cal b { font-size: 28px; }
+      .duo-sum b small { margin-left: 2px; font-size: 11px; font-weight: 500; color: var(--ink-soft); }
+      .duo-sum i { display: block; height: 5px; margin-top: 3px; border-radius: 3px; background: var(--line); overflow: hidden; }
+      .duo-sum em { display: block; height: 100%; background: var(--cal); }
+      .duo-sum .pro em { background: var(--protein); }
+      .duo-sum .fat em { background: var(--fat); }
+      .duo-sum .sug em { background: var(--carb); }
+      .duo-sum .over em { background: var(--danger); }
+
+      /* 紀錄列：時間｜名稱＋營養｜熱量靠右 */
+      .duo .log-item {
+        display: grid; grid-template-columns: auto 44px auto auto auto minmax(0, 1fr) auto;
+        grid-template-areas: "chk time main main main main kcal" ". . p f s . chev";
+        column-gap: 8px; row-gap: 3px; align-items: baseline; padding: 11px 0;
+      }
+      .duo .row-check { grid-area: chk; align-self: center; }
+      .duo .log-dot { display: none; }
+      .duo .log-time { grid-area: time; width: auto; }
+      .duo .log-main, .duo .meal-head .log-main { grid-area: main; }
+      .duo .log-main .name { font-size: 14px; }
+      .duo .log-main .sub { font-size: 12px; }
+      .duo .log-macros { display: contents; }
+      .duo .log-macros span { min-width: 0; text-align: left; font-family: var(--font-num); font-size: 11.5px; }
+      .duo .log-macros .k { grid-area: kcal; justify-self: end; font-size: 14px; font-weight: 700; color: var(--ink); }
+      .duo .log-macros .p { grid-area: p; }
+      .duo .log-macros .f { grid-area: f; }
+      .duo .log-macros .s { grid-area: s; }
+      .duo .group-chev { grid-area: chev; justify-self: end; }
+      .duo .meal-sub-list { margin: 0 0 8px 20px; padding-left: 10px; }
+    }
 </style>
 </head>
 
@@ -3365,7 +3449,7 @@
           <button id="prevDay" aria-label="前一天">‹</button>
           <div class="date-label" id="dateLabel" title="點一下打開日曆選日期">今天<small id="dateSub"></small></div>
           <button id="nextDay" aria-label="後一天">›</button>
-          <button type="button" class="cal-open-btn" id="calendarOpenBtn" title="日曆選日期" aria-label="日曆選日期">📅</button>
+          <button type="button" class="cal-open-btn" id="calendarOpenBtn" title="日曆選日期" aria-label="日曆選日期"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg></button>
         </div>
         <div class="sync-dot" id="syncDot" title="同步狀態（設定在「更多」裡）"><span class="dot"></span><span id="syncLabel">本機儲存</span>
         </div>
@@ -4135,7 +4219,7 @@
 
     </div><!-- /settingsOverlay -->
 
-    <footer>資料一律先存在此裝置，操作不會卡著等試算表；設定 Google 試算表網址後會在背景同步、雙邊合併，不會互相蓋掉。<br><small>前端版本 v29-sync-move</small><br><small id="goalSyncInfo">目標同步：尚未執行</small></footer>
+    <footer>資料一律先存在此裝置，操作不會卡著等試算表；設定 Google 試算表網址後會在背景同步、雙邊合併，不會互相蓋掉。<br><small>前端版本 v30-new-look</small><br><small id="goalSyncInfo">目標同步：尚未執行</small></footer>
   </div>
 
   <script>
@@ -5806,15 +5890,17 @@
           acc.sugar += Number(logSugarVal(l)) || 0;
           return acc;
         }, { cal: 0, protein: 0, fat: 0, sugar: 0 });
-        function cell(label, v, max, limit) {
-          return '<span class="' + (limit && v > max ? 'over' : '') + '">' + label + '<b>' + v + '</b>／' + round1(max) + '</span>';
+        function meter(cls, label, v, max, limit, unit) {
+          var over = limit && v > max, pct = max > 0 ? Math.min(100, v / max * 100) : 0;
+          return '<div class="m ' + cls + (over ? ' over' : '') + '"><span>' + label + '</span><b>' + v + '<small>／' + round1(max) + unit + '</small></b>' +
+            '<i><em style="width:' + pct.toFixed(0) + '%"></em></i></div>';
         }
         return '<section class="duo-col' + (k === activeProfile() ? ' active' : '') + '">' +
           '<div class="duo-head"><div class="duo-name">' + escapeHtml(PROFILES[k].name) + '<small>' + logs.length + ' 筆</small></div>' +
-          '<div class="duo-sum">' + cell('熱量', Math.round(t.cal), goals.cal, true) +
-          cell('蛋白質', round1(t.protein), goals.protein, false) +
-          cell('脂肪', round1(t.fat), goals.fat, true) +
-          cell('糖', round1(t.sugar), goals.sugar, true) + '</div></div>' +
+          '<div class="duo-sum">' + meter('cal', '熱量', Math.round(t.cal), goals.cal, true, ' kcal') +
+          meter('pro', '蛋白質', round1(t.protein), goals.protein, false, 'g') +
+          meter('fat', '脂肪', round1(t.fat), goals.fat, true, 'g') +
+          meter('sug', '糖', round1(t.sugar), goals.sugar, true, 'g') + '</div></div>' +
           (logs.length ? logEntriesHtml(logs) : '<div class="empty">這天還沒有紀錄</div>') +
           '</section>';
       }
