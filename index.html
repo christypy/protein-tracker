@@ -3434,6 +3434,38 @@
       .duo .group-chev { grid-area: chev; justify-self: end; }
       .duo .meal-sub-list { margin: 0 0 8px 20px; padding-left: 10px; }
     }
+    .goal-close { display: none; }
+    @media (min-width: 1220px) {
+      :root { --wide-left: max(16px, calc((100vw - 1800px) / 2)); --group-w: min(1800px, calc(100vw - 32px)); --sheet-w: 640px; }
+      .app { max-width: none; margin: 0; }
+      #blockGoal, footer, #profileTabs, #jumpAddMealBtn, #jumpWorkoutBtn, #jumpSnackBtn { display: none !important; }
+      .dock { width: 220px; grid-template-columns: 1fr 1fr; }
+      .profile-tabs { left: calc(50% + 122px); }
+      #logsOverlay { left: var(--wide-left); width: var(--group-w); }
+      #blockLogs .hero-logs-head { align-items: baseline; gap: 14px; flex-wrap: wrap; }
+      .food-detail { left: 50%; }
+      .add-overlay > #secAdd { left: calc(50% - 320px); }
+      .select-bar, #logSelectBar, #logCombineBar { left: 50%; width: 604px; }
+
+      .duo-col, .duo-col.active { display: flex; flex-direction: column; overflow: hidden; padding: 0; margin: 0; box-shadow: var(--shadow); }
+      .duo-head, .duo-col.active .duo-head { position: static; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+      .duo-acts { display: flex; gap: 6px; }
+      .duo-acts button, .duo-presets button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 10px; font: inherit; font-size: 13px; font-weight: 700; padding: 8px 12px; cursor: pointer; }
+      .duo-acts .primary, .duo-presets .on { background: var(--protein-dark); border-color: var(--protein-dark); color: #fff; }
+      .duo-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(210px, 38%) minmax(0, 1fr); }
+      .duo-side, .duo-logs { overflow-y: auto; min-height: 0; padding: 12px 14px; }
+      .duo-side { border-right: 1px solid var(--line); }
+      .duo-col h4 { margin: 16px 0 6px; font-size: 12px; color: var(--ink-soft); }
+      .duo-logs h4 { margin: 0; }
+      .duo-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+      .duo-side .week-dots-grid { padding: 6px; gap: 3px; }
+      .duo-side .link { display: block; border: 0; background: none; padding: 8px 0 0; font: inherit; font-size: 12px; color: var(--protein-dark); text-decoration: underline; cursor: pointer; }
+      .duo-wk { display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; font-size: 13px; padding: 7px 0; cursor: pointer; }
+      .duo-wk b { font-family: var(--font-num); white-space: nowrap; }
+
+      body.goal-modal #blockGoal { display: block !important; position: fixed; z-index: 57; top: 5vh; left: calc(50% - 280px); width: 560px; max-height: 90vh; overflow-y: auto; box-shadow: 0 0 0 100vmax rgba(23, 32, 27, .4); }
+      body.goal-modal .goal-close { display: block; margin: 12px 12px 0 auto; }
+    }
 </style>
 </head>
 
@@ -4219,7 +4251,7 @@
 
     </div><!-- /settingsOverlay -->
 
-    <footer>資料一律先存在此裝置，操作不會卡著等試算表；設定 Google 試算表網址後會在背景同步、雙邊合併，不會互相蓋掉。<br><small>前端版本 v30-new-look</small><br><small id="goalSyncInfo">目標同步：尚未執行</small></footer>
+    <footer>資料一律先存在此裝置，操作不會卡著等試算表；設定 Google 試算表網址後會在背景同步、雙邊合併，不會互相蓋掉。<br><small>前端版本 v31-two-person-board</small><br><small id="goalSyncInfo">目標同步：尚未執行</small></footer>
   </div>
 
   <script>
@@ -5355,6 +5387,11 @@
         renderProgressGrid(totals, goals, pendingMealTotals());
         renderAddHeader(totals, goals, pendingMealTotals());
         renderWeekDotsGrid();
+        if (wideQuery.matches) renderLogList(); // 目標改了，兩欄也要跟著更新
+        var who = ' · ' + PROFILES[activeProfile()].name;
+        document.querySelector('#secWorkout h2').textContent = '運動紀錄' + who;
+        document.querySelector('#secSnackNow h2').textContent = '🍪 現在可以吃什麼' + who;
+        document.querySelector('#blockGoal .goal-head-title').firstChild.textContent = '今日目標' + who + ' · ';
       }
 
       // 挑選食材／填手動表單時，只要「今日目標」的數字，不用整頁重畫
@@ -5895,14 +5932,80 @@
           return '<div class="m ' + cls + (over ? ' over' : '') + '"><span>' + label + '</span><b>' + v + '<small>／' + round1(max) + unit + '</small></b>' +
             '<i><em style="width:' + pct.toFixed(0) + '%"></em></i></div>';
         }
-        return '<section class="duo-col' + (k === activeProfile() ? ' active' : '') + '">' +
-          '<div class="duo-head"><div class="duo-name">' + escapeHtml(PROFILES[k].name) + '<small>' + logs.length + ' 筆</small></div>' +
+        function act(name, label, cls) {
+          return '<button type="button" class="' + (cls || '') + '" data-act="' + name + '" data-person="' + k + '">' + label + '</button>';
+        }
+        var curId = presetIdFor(k, state.currentDate);
+        var presets = livePresets(k).map(function (pr) {
+          return '<button type="button" class="' + (pr.id === curId ? 'on' : '') + '" data-act="preset" data-person="' + k + '" data-id="' + escapeHtml(pr.id) + '">' + escapeHtml(pr.name) + '</button>';
+        }).join('');
+        var workouts = state.workouts.filter(function (w) { return w.date === state.currentDate && (w.person || 'A') === k; }).sort(wkByOrder)
+          .map(function (w) {
+            return '<button type="button" class="duo-wk" data-act="wk-edit" data-person="' + k + '" data-id="' + escapeHtml(w.id) + '"><span>' + escapeHtml(w.name || '未命名') + '</span>' +
+              '<b>' + (w.weight ? w.weight + 'kg ' : '') + w.reps + '×' + w.sets + '</b></button>';
+          }).join('');
+        return '<section class="duo-col">' +
+          '<header class="duo-head"><div class="duo-name">' + escapeHtml(PROFILES[k].name) + '<small>' + escapeHtml(PROFILES[k].desc) + '</small></div>' +
+          '<div class="duo-acts">' + act('meal', '＋ 記一餐', 'primary') + act('wk-add', '＋ 運動') + act('snack', '現在能吃') + '</div></header>' +
+          '<div class="duo-body"><aside class="duo-side">' +
+          '<div class="duo-presets">' + presets + '</div>' +
           '<div class="duo-sum">' + meter('cal', '熱量', Math.round(t.cal), goals.cal, true, ' kcal') +
           meter('pro', '蛋白質', round1(t.protein), goals.protein, false, 'g') +
           meter('fat', '脂肪', round1(t.fat), goals.fat, true, 'g') +
-          meter('sug', '糖', round1(t.sugar), goals.sugar, true, 'g') + '</div></div>' +
+          meter('sug', '糖', round1(t.sugar), goals.sugar, true, 'g') + '</div>' +
+          act('goals', '調整目標', 'link') +
+          '<h4>近 7 天</h4><div class="week-dots-grid">' + weekColsHtml(k) + '</div>' +
+          '<h4>當日運動</h4>' + (workouts || '<p class="hint">還沒有運動紀錄</p>') +
+          act('wk-open', '全部運動紀錄與趨勢', 'link') +
+          '</aside><div class="duo-logs"><h4>飲食紀錄　' + logs.length + ' 筆</h4>' +
           (logs.length ? logEntriesHtml(logs) : '<div class="empty">這天還沒有紀錄</div>') +
-          '</section>';
+          '</div></div></section>';
+      }
+
+      // 電腦版：按哪一欄的按鈕就是操作誰，不用另外切換身份
+      async function setActivePerson(k) {
+        if (state.settings.profile === k) return;
+        state.settings.profile = k;
+        state.batchPerson = null;
+        state.manualPerson = null;
+        await saveLocalSettings();
+        renderAll();
+      }
+      async function runColumnAction(btn) {
+        var act = btn.getAttribute('data-act'), id = btn.getAttribute('data-id');
+        await setActivePerson(btn.getAttribute('data-person'));
+        if (act === 'meal') document.getElementById('jumpAddMealBtn').click();
+        else if (act === 'snack') document.getElementById('jumpSnackBtn').click();
+        else if (act === 'wk-open') document.getElementById('jumpWorkoutBtn').click();
+        else if (act === 'wk-add') openWorkoutSheet(null);
+        else if (act === 'wk-edit') openWorkoutSheet(state.workouts.find(function (w) { return w.id === id; }));
+        else if (act === 'preset') { await selectGoalPreset(id); renderAll(); }
+        else if (act === 'goals') {
+          document.body.classList.add('goal-modal');
+          if (document.getElementById('goalsBox').style.display === 'none') document.getElementById('toggleGoals').click();
+        }
+      }
+      function wireBoard() {
+        document.getElementById('logList').addEventListener('click', function (e) {
+          var btn = e.target.closest('[data-act]');
+          if (!btn) return;
+          e.stopImmediatePropagation();
+          runColumnAction(btn);
+        });
+        var close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'goal-close';
+        close.textContent = '✕ 關閉';
+        close.addEventListener('click', function () { document.body.classList.remove('goal-modal'); });
+        document.getElementById('blockGoal').prepend(close);
+        placeExpiry();
+        wideQuery.addEventListener('change', placeExpiry);
+      }
+      // 到期提醒在電腦版放到頂端（左側目標卡已併入兩欄）
+      function placeExpiry() {
+        var el = document.getElementById('expiryAlert');
+        document.querySelector(wideQuery.matches ? '#blockLogs .hero-logs-head' : '#blockGoal .goal-info-row').appendChild(el);
+        if (!wideQuery.matches) document.body.classList.remove('goal-modal');
       }
 
       function renderLogList() {
@@ -5938,8 +6041,8 @@
         return arr;
       }
 
-      function weekTotals() {
-        var p = activeProfile();
+      function weekTotals(who) {
+        var p = who || activeProfile();
         return last7Dates().map(function (dt) {
           var list = state.logs.filter(function (l) { return l.date === dt && (l.person || 'A') === p; });
           var t = list.reduce(function (acc, l) {
@@ -5958,9 +6061,10 @@
       // 近 7 天趨勢：每天一欄，欄內 4 條精簡進度條（熱量、蛋白質、脂肪、糖）
       function renderWeekDotsGrid() {
         var el = document.getElementById('weekDotsGrid');
-        if (!el) return;
-        var data = weekTotals();
-        var weekProfile = activeProfile();
+        if (el) el.innerHTML = weekColsHtml(activeProfile());
+      }
+      function weekColsHtml(weekProfile) {
+        var data = weekTotals(weekProfile);
         var today = todayStr();
 
         function bar(value, goal, isLimitType, noData, titleBase, baseColor) {
@@ -5995,7 +6099,7 @@
             '</div>';
         }).join('');
 
-        el.innerHTML = dayCols;
+        return dayCols;
       }
 
       function foodRawNutrient(f, key) {
@@ -7068,6 +7172,7 @@
       }
       var otherCount = 0, noticeTimer = null;
       function noticeOther(person) {
+        if (wideQuery.matches) return; // 兩人都看得到，不用提示
         var el = document.getElementById('otherNotice');
         if (!el) {
           el = document.createElement('button');
@@ -10362,6 +10467,7 @@
         wireSnackNow();
         wireBottomJumpButtons();
         wireWorkout();
+        wireBoard(); // 要在 wireLogList 之後
 
         renderAll();
 
