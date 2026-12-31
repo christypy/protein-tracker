@@ -3594,7 +3594,7 @@
               <input type="number" id="manualCal" min="0" step="1">
             </div>
             <div class="field">
-              <label>蛋白質 (g)</label>
+              <label>蛋白質 (g，選填)</label>
               <input type="number" id="manualProtein" min="0" step="0.1">
             </div>
             <div class="field">
@@ -5152,7 +5152,7 @@
           totals.cal += Number(it.cal) || 0;
         });
         // 手動輸入表單目前正在填、但還沒按「加入清單／加入紀錄」的那一列，
-        // 只要蛋白質有填就先算進暫估總和，讓使用者邊填邊看剩餘額度。
+        // 只要營養欄位有填任一格就先算進暫估總和，讓使用者邊填邊看剩餘額度。
         if (isManualTabOpen()) {
           var pendingEntry = readManualFormEntry();
           if (pendingEntry) {
@@ -7800,11 +7800,12 @@
         });
       }
 
-      // 讀出手動輸入表單目前填的內容；protein 沒有有效值時回傳 null（代表這一列還沒填）。
+      // 讀出手動輸入表單目前填的內容；熱量／蛋白質／脂肪／糖只要填了任一格就算數，空白視為 0。
+      // 四格全空白（或有負數）時回傳 null（代表這一列還沒填）。
       function readManualFormEntry() {
-        var proteinRaw = document.getElementById('manualProtein').value;
-        var protein = Number(proteinRaw);
-        if (proteinRaw === '' || !(protein >= 0)) return null; // 0 是有效值（例如飲料），空白才算沒填
+        var raw = ['manualCal', 'manualProtein', 'manualFat', 'manualSugar'].map(function (id) { return document.getElementById(id).value; });
+        if (raw.every(function (v) { return v === ''; }) || raw.some(function (v) { return Number(v) < 0; })) return null;
+        var protein = Number(document.getElementById('manualProtein').value) || 0;
         var name = document.getElementById('manualName').value.trim() || '手動紀錄';
         var fat = Number(document.getElementById('manualFat').value) || 0;
         var sugar = Number(document.getElementById('manualSugar').value) || 0;
@@ -7970,7 +7971,7 @@
         // 最後一次全部送出、自動合併成同一餐（groupId 相同）。
         document.getElementById('manualAddItemBtn').addEventListener('click', function () {
           var entry = readManualFormEntry();
-          if (!entry) { alert('請先輸入蛋白質克數（沒有就填 0），再加入清單'); return; }
+          if (!entry) { alert('熱量／蛋白質／脂肪／糖請至少填一格，再加入清單'); return; }
           state.manualBatch.push(entry);
           clearManualForm();
           renderManualBatchList();
@@ -7983,7 +7984,7 @@
           var items = state.manualBatch.slice();
           var current = readManualFormEntry();
           if (current) items.push(current);
-          if (!items.length) { alert('請輸入蛋白質克數（沒有就填 0），或先把品項加入清單'); return; }
+          if (!items.length) { alert('熱量／蛋白質／脂肪／糖請至少填一格，或先把品項加入清單'); return; }
 
           state.manualBatch = [];
           clearManualForm();
