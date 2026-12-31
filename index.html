@@ -472,7 +472,7 @@
       position: fixed; left: 50%; transform: translateX(-50%); z-index: 35;
       bottom: calc(8px + env(safe-area-inset-bottom, 0px));
       width: min(calc(100% - 16px), 600px);
-      display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; padding: 6px;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 6px;
       background: var(--card); border: 1px solid var(--line); border-radius: 20px;
       box-shadow: 0 6px 24px rgba(43, 38, 33, 0.18);
     }
@@ -3339,6 +3339,7 @@
       .duo-sum .sug em { background: var(--carb); }
       .duo-sum .over em { background: var(--danger); }
       .duo-sum .over b { color: var(--danger); }
+      .goal-compact.duo-goal { grid-template-columns: 1fr 1fr; margin-top: 14px; }
       .panel .link { display: block; border: 0; background: none; margin-top: 18px; padding: 0; font: inherit; font-size: 13px; color: var(--protein-dark); text-decoration: underline; cursor: pointer; }
       .panel .week-dots-grid { padding: 8px; }
       .duo-wk { display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; font-size: 13px; padding: 8px 0; cursor: pointer; }
@@ -3379,7 +3380,6 @@
   <!-- 懸浮功能列：每顆按鈕都是「圖示＋文字」。手機在畫面下方，寬螢幕在右側。 -->
   <nav class="dock" id="bottomJumpCol" aria-label="快速功能">
     <button type="button" class="dock-btn" id="jumpWorkoutBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg><span>運動紀錄</span></button>
-    <button type="button" class="dock-btn" id="jumpTimerBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5M12 2.5V6"/></svg><span>訓練計時</span></button>
     <button type="button" class="dock-btn dock-main" id="jumpAddMealBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>記一餐</span></button>
     <button type="button" class="dock-btn" id="jumpSnackBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7c-2-2-7-1.5-7 4 0 4 3 9.5 5.5 9.5.7 0 1-.4 1.500-.4s.8.4 1.5.4C16 20.500 19 15 19 11c0-5.500-5-6-7-4zM12 7c0-2 1-3.500 3-4"/></svg><span>現在能吃</span></button>
     <button type="button" class="dock-btn" id="jumpMoreBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>更多</span></button>
@@ -3804,6 +3804,7 @@
         <div id="wkTrendPane"></div>
       </div>
       <div class="wk-foot">
+        <button type="button" class="btn btn-ghost" id="jumpTimerBtn" style="grid-column:1/-1;">訓練計時（完成自動記錄）</button>
         <button type="button" class="btn btn-ghost" id="wkCopyOpenBtn">複製過去的訓練</button>
         <button type="button" class="btn btn-primary" id="wkOpenBtn">＋ 新增運動</button>
       </div>
@@ -5811,11 +5812,6 @@
           acc.sugar += Number(logSugarVal(l)) || 0;
           return acc;
         }, { cal: 0, protein: 0, fat: 0, sugar: 0 });
-        function meter(cls, label, v, max, limit, unit) {
-          var over = limit && v > max, pct = max > 0 ? Math.min(100, v / max * 100) : 0;
-          return '<div class="m ' + cls + (over ? ' over' : '') + '"><span>' + label + '</span><b>' + v + '<small>／' + round1(max) + unit + '</small></b>' +
-            '<i><em style="width:' + pct.toFixed(0) + '%"></em></i></div>';
-        }
         var curId = presetIdFor(k, state.currentDate);
         var presets = livePresets(k).map(function (pr) {
           return '<button type="button" class="' + (pr.id === curId ? 'on' : '') + '" data-act="preset" data-person="' + k + '" data-id="' + escapeHtml(pr.id) + '">' + escapeHtml(pr.name) + '</button>';
@@ -5828,10 +5824,7 @@
         var legend = document.querySelector('#blockGoal .week-dots-legend');
         return '<div class="board"><aside class="panel"><h4>今日目標</h4>' +
           '<div class="duo-presets">' + presets + '</div>' +
-          '<div class="duo-sum">' + meter('cal', '熱量', Math.round(t.cal), goals.cal, true, ' kcal') +
-          meter('pro', '蛋白質', round1(t.protein), goals.protein, false, 'g') +
-          meter('fat', '脂肪', round1(t.fat), goals.fat, true, 'g') +
-          meter('sug', '糖', round1(t.sugar), goals.sugar, true, 'g') + '</div>' +
+          '<div class="goal-compact duo-goal">' + buildGoalCompactHtml(t, goals) + '</div>' +
           '<button type="button" class="link" data-act="goals" data-person="' + k + '">調整目標</button></aside>' +
           '<div class="panel"><h4>飲食紀錄　' + logs.length + ' 筆</h4>' +
           (logs.length ? logEntriesHtml(logs) : '<div class="empty">這天還沒有紀錄，按上方「記一餐」開始。</div>') +
@@ -9625,6 +9618,17 @@
         }
       }
 
+      // 訓練計時完成時呼叫：記到今天、目前身份；重量與部位沿用同名動作的上一筆。
+      window.wkAutoLog = function (rec) {
+        var p = activeProfile();
+        var last = state.workouts.filter(function (w) { return (w.person || 'A') === p && w.name === rec.name; })
+          .sort(function (a, b) { return String(a.date).localeCompare(String(b.date)) || wkByOrder(a, b); }).pop();
+        addWorkouts([Object.assign({
+          id: uid('w'), person: p, time: nowTime(), order: Date.now(),
+          weight: last ? last.weight : null, weightMode: last ? last.weightMode : 'total', overrides: {}
+        }, rec, { part: last ? last.part : rec.part })]);
+      };
+
       async function updateWorkout(w) {
         normalizeWorkout(w);
         var idx = state.workouts.findIndex(function (x) { return x.id === w.id; });
@@ -10542,6 +10546,28 @@
       { id: "jog", n: "慢跑", min: 20, rg: "自訂", d: "配速以能順暢呼吸為準。" }];
     function pad(n) { return n < 10 ? "0" + n : "" + n; }
     function fmt(s) { s = Math.max(0, Math.ceil(s)); return pad(Math.floor(s / 60)) + ":" + pad(s % 60); }
+    function autoLog(name, part, sets, reps, rest, note, overrides) {
+      if (window.wkAutoLog) window.wkAutoLog({ date: today(), name: name, part: part, sets: sets, reps: reps, rest: rest, note: note, overrides: overrides || {} });
+    }
+    function partOf(n) {
+      if (tab === "W") return "暖身";
+      if (tab === "P") return "收操";
+      return /臀/.test(n) ? "臀" : /蹲|腿/.test(n) ? "腿" : /划船|下拉/.test(n) ? "背" : /肩/.test(n) ? "肩" : /胸|伏地|臥推/.test(n) ? "胸" : "其他";
+    }
+    /* 重訓／伸展：只記實際做完（沒有按跳過）的組 */
+    function logEx() {
+      var by = {};
+      R.st.forEach(function (x) { if (x.reps === undefined) return; by[x.set] = Math.min(by[x.set] || x.reps, x.reps); });
+      var list = Object.keys(by).map(function (k) { return by[k]; });
+      if (!list.length) return;
+      var e = R.e, reps = e.t ? 1 : e.r, ov = {};
+      if (!e.t) list.forEach(function (n, i) { if (n !== reps) ov[i + 1] = { reps: n }; });
+      var note = "訓練計時" + (e.t ? "・每組 " + e.t + " 秒" : "") + (e.side ? "・左右各做" : "");
+      autoLog(e.n, partOf(e.n), list.length, reps, e.rs != null ? e.rs : R.c.rest, note, ov);
+    }
+    /* 有氧：這次做滿 1 分鐘以上才記 */
+    function logMin(name, sec) { if (sec >= 60) autoLog(name, "有氧", 1, 1, 0, "訓練計時・" + Math.round(sec / 60) + " 分鐘"); }
+    function logC() { logMin(R.cardio.n, R.acc - R.acc0); R.acc0 = R.acc; }
     function today() { var d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
     function jget(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
     function jset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
@@ -10571,7 +10597,7 @@
       if (R.paused || R.ph === "done") return;
       if (R.ph === "prep") { R.left--; if (R.left <= 0) enterWorkC(); else { if (R.left <= 3) beep(600, 120); drawC(); } return; }
       R.acc += dt / 1000; R.sv += dt; var rem = R.target - R.acc;
-      if (rem <= 0) { R.acc = R.target; R.ph = "done"; saveAcc(); beep(660, 300); setTimeout(function () { beep(880, 500); }, 350); buzz([200, 100, 200]); drawC(); return; }
+      if (rem <= 0) { R.acc = R.target; R.ph = "done"; saveAcc(); logC(); beep(660, 300); setTimeout(function () { beep(880, 500); }, 350); buzz([200, 100, 200]); drawC(); return; }
       if (rem <= 3 && Math.ceil(rem) !== R.lb) { R.lb = Math.ceil(rem); beep(600, 120); }
       if (R.sv >= 10000) { R.sv = 0; saveAcc(); }
       drawC();
@@ -10601,8 +10627,9 @@
     function snd(f, ms) { if (!mute) beep(f, ms, .25); }
     function openIv(k) { V = { k: k, p: IV[k], n: ivN(k) }; resetIv(); $("iv").classList.add("show"); }
     /* 只累計實際走／跑的時間，跳過的部分不算 */
-    function saveIv() { if (!V || !V.real) return; var m = accAll(); m[V.k] = Math.round((m[V.k] || 0) + V.real); V.real = 0; jset("wktAcc", { date: today(), acc: m }); }
-    function resetIv() { saveIv(); clearInterval(vt); ivUnlock(); V.i = 0; V.left = V.p.seg[0][1]; V.run = false; V.started = false; V.done = false; V.real = 0; V.lb = 0; drawIv(); }
+    function saveIv() { if (!V || !V.real) return; var m = accAll(); m[V.k] = Math.round((m[V.k] || 0) + V.real); V.sess = (V.sess || 0) + V.real; V.real = 0; jset("wktAcc", { date: today(), acc: m }); }
+    function logIv() { if (!V) return; saveIv(); logMin(V.p.name, V.sess || 0); V.sess = 0; }
+    function resetIv() { logIv(); clearInterval(vt); ivUnlock(); V.i = 0; V.left = V.p.seg[0][1]; V.run = false; V.started = false; V.done = false; V.real = 0; V.lb = 0; drawIv(); }
     function cueIv() {
       var g = V.p.seg[V.i % 2], fast = g[2] === "var(--fat)";
       snd(fast ? 980 : 660, 300); buzz(fast ? [200, 100, 200] : 300);
@@ -10618,7 +10645,7 @@
     function nextIv() {
       V.i++; V.lb = 0;
       if (V.i >= V.n * 2) {
-        V.done = true; V.run = false; V.left = 0; clearInterval(vt); saveIv(); ivUnlock();
+        V.done = true; V.run = false; V.left = 0; clearInterval(vt); logIv(); ivUnlock();
         snd(880, 180); setTimeout(function () { snd(1174, 350); }, 220); buzz([200, 100, 200]); if (!mute) say("完成了");
         return false;
       }
@@ -10655,7 +10682,7 @@
     $("ivSkip").onclick = function () { if (V.done) return; tickIv(); if (V.done) return; var go = nextIv(); V.last = Date.now(); if (go && V.run) cueIv(); drawIv(); };
     $("ivReset").onclick = resetIv;
     $("ivSound").onclick = function () { mute = !mute; jset("wktIvMute", mute); if (mute && window.speechSynthesis) speechSynthesis.cancel(); drawIv(); };
-    $("ivClose").onclick = function () { if (V.run && !confirm("計時還在進行，要結束嗎？")) return; tickIv(); saveIv(); clearInterval(vt); ivUnlock(); V = null; $("iv").classList.remove("show"); renderList(); };
+    $("ivClose").onclick = function () { if (V.run && !confirm("計時還在進行，要結束嗎？")) return; tickIv(); logIv(); clearInterval(vt); ivUnlock(); V = null; $("iv").classList.remove("show"); renderList(); };
     document.addEventListener("visibilitychange", function () { if (!V || !V.run) return; if (document.visibilityState === "visible") { ivLock(); tickIv(); } });
     window.addEventListener("pagehide", saveIv);
 
@@ -10697,10 +10724,11 @@
     }
     function enterPrep() { R.ph = "prep"; R.left = R.c.prep; R.reps = 0; R.tc = 0; draw(); }
     function enterWork() { R.ph = "work"; R.left = R.e.t || 0; R.reps = 0; R.tc = 0; beep(880, 500); buzz(200); draw(); }
-    function finishStep() {
+    function finishStep(skipped) {
       var cur = R.st[R.i], nx = R.st[R.i + 1];
+      if (skipped !== true) cur.reps = R.e.t ? 1 : (R.reps || R.e.r);
       setEndSnd();
-      if (!nx) { R.ph = "done"; done[R.key] = 1; jset("wktDone2", { date: today(), done: done }); draw(); return; }
+      if (!nx) { R.ph = "done"; done[R.key] = 1; jset("wktDone2", { date: today(), done: done }); logEx(); draw(); return; }
       R.i++;
       if (nx.set !== cur.set) { R.ph = "rest"; R.left = (R.e.rs != null ? R.e.rs : R.c.rest); draw(); } else enterPrep();
     }
@@ -10744,9 +10772,9 @@
     $("wktStage").onclick = function () { if (R && R.ph === "work" && !R.c.auto) bump(1); };
     $("wktMain").onclick = function () { if (!R) return; if (R.cardio) { if (R.ph === "prep") enterWorkC(); else if (R.ph === "work") { R.paused = !R.paused; saveAcc(); drawC(); } else end(); return; } if (R.ph === "prep") enterWork(); else if (R.ph === "rest") enterPrep(); else if (R.ph === "work") finishStep(); else { var nx = nextStep(R.key.charAt(0)); if (nx) { tab = nx.t; renderList(); start(nx.i); } else end(); } };
     $("wktPause").onclick = function () { if (R) { R.paused = !R.paused; draw(); } };
-    $("wktSkip").onclick = function () { if (R && R.cardio) { end(true); return; } if (R && R.ph !== "done") { if (R.ph === "work" || R.ph === "prep") finishStep(); else enterPrep(); } };
+    $("wktSkip").onclick = function () { if (R && R.cardio) { end(true); return; } if (R && R.ph !== "done") { if (R.ph === "work" || R.ph === "prep") finishStep(true); else enterPrep(); } };
     $("wktEnd").onclick = function () { if (R && R.cardio && R.acc - R.acc0 > 1 && !confirm("不儲存這次的時間？本次 " + fmt(R.acc - R.acc0) + " 會被捨棄。")) return; end(false); };
-    function end(sv) { if (R && R.cardio) { if (sv === false) { var m = accAll(); if (R.acc0) m[R.cardio.id] = R.acc0; else delete m[R.cardio.id]; jset("wktAcc", { date: today(), acc: m }); } else saveAcc(); } clearInterval(tm); R = null; $("wktPause").style.display = ""; $("wktSkip").style.display = ""; $("wktSkip").textContent = "跳過"; $("wktEnd").textContent = "結束"; try { wl && wl.release(); } catch (e) { } $("wktRun").classList.remove("show"); renderList(); }
+    function end(sv) { if (R && R.cardio) { if (sv === false) { var m = accAll(); if (R.acc0) m[R.cardio.id] = R.acc0; else delete m[R.cardio.id]; jset("wktAcc", { date: today(), acc: m }); } else { saveAcc(); logC(); } } clearInterval(tm); R = null; $("wktPause").style.display = ""; $("wktSkip").style.display = ""; $("wktSkip").textContent = "跳過"; $("wktEnd").textContent = "結束"; try { wl && wl.release(); } catch (e) { } $("wktRun").classList.remove("show"); renderList(); }
   })();
   </script>
 </body>
