@@ -3268,6 +3268,8 @@
     .wkt-run>*{width:100%;max-width:640px;margin-left:auto;margin-right:auto;box-sizing:border-box}
     .wkt-row button{min-height:52px}
     .wkt-row button.p{min-height:64px;font-size:19px}
+    .wkt-demo{display:block;margin-top:8px;padding:11px;border:1px solid var(--protein-dark);border-radius:var(--radius-sm);color:var(--protein-dark);font-weight:700;font-size:15px;text-decoration:none}
+    .wkt-demo[hidden]{display:none}
       .tpl-bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
     .tpl-bar:empty{display:none}
     .tpl-chip{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--card)}
@@ -10179,10 +10181,10 @@
       <details class="wkt-opt">
         <summary><span>設定</span><small id="wktSetSum"></small></summary>
         <div class="wkt-set">
-        <label>本週是<select id="wktWk"><option value="1">第1週</option><option value="2">第2週</option></select></label>
+        <label>本週排法<select id="wktWk"><option value="1">A-B-A</option><option value="2">B-A-B</option></select></label>
         <label>開始緩衝<select id="wktPrep"><option value="3">3 秒</option><option value="5" selected>5 秒</option><option value="10">10 秒</option></select></label>
         <label>組間休息<select id="wktRest"><option value="60">60 秒</option><option value="90" selected>90 秒</option><option value="120">2 分鐘</option></select></label>
-        <label>訓練階段<select id="wktLv"><option value="0" selected>階段1：3×5（第1–3週）</option><option value="1">階段2：3×8（第4–6週）</option><option value="2">階段3：3×10–12（第7週起）</option></select></label>
+        <label>訓練階段<select id="wktStg"><option value="0" selected>第1–2週：2組</option><option value="1">第3–8週：3組</option><option value="2">第9週減量：2組</option><option value="3">第10–12週：3組</option><option value="4">第10–12週加量：前兩項4組</option></select></label>
         <label>次數計法<select id="wktAuto"><option value="0">手動點一下</option><option value="1" selected>自動節奏</option></select></label>
         </div>
       </details>
@@ -10191,6 +10193,7 @@
     </div>
     <div class="wkt-run" id="wktRun" aria-live="polite">
       <h3 id="wktRn"></h3><div class="wkt-sub" id="wktRs"></div><div class="wkt-note" id="wktRt"></div>
+      <a class="wkt-demo" id="wktDemo" target="_blank" rel="noopener noreferrer" hidden>▶ 看示範動作（會先暫停計時）</a>
       <div class="wkt-stage" id="wktStage"><div class="wkt-phase" id="wktPhase"></div><div class="wkt-big" id="wktBig"></div><div class="wkt-hint" id="wktHint"></div></div>
       <div class="wkt-row"><button type="button" class="p" id="wktMain"></button></div>
       <div class="wkt-row"><button type="button" id="wktPause">暫停</button><button type="button" id="wktSkip">跳過</button><button type="button" id="wktEnd">結束</button></div>
@@ -10212,31 +10215,24 @@
   <script>
   /* 訓練計時計次器（獨立 IIFE，不影響其他程式） */
   (function () {
-    /* 動作資料（新版：每次6個動作，品質優先、次數少、節奏慢）
-       r／t／rg 若是陣列，依「訓練階段」取值（0＝階段1 3×5、1＝階段2 3×8、2＝階段3 3×10–12）。
-       tp＝每下的節奏 [[名稱, 秒數], ...]，自動計次時每下的長度＝秒數總和，並在換節奏時發出提示音。
-       cyc／p＝每 p 下換一個字母（Y-T-W）。rs＝這個動作的組間休息秒數（覆寫「組間休息」設定，伸展用）。 */
+    /* 動作資料（彈力繩＋2公斤啞鈴版）
+       m＝組數依「訓練階段」決定（第1–2週2組、第3–8週3組、第9週減量2組、第10–12週3組）；top＝第10–12週可加到4組。
+       r＝次數上限（10–20下，剩1–3下力氣就可以按「完成這組」）。v＝示範連結。
+       tp＝每下的節奏 [[名稱, 秒數], ...]，自動計次時每下的長度＝秒數總和，並在換節奏時發出提示音。 */
+    var L = "https://fitwill.app/zh-hant/exercise/";
+    function main(o) { o.m = 1; o.s = 3; o.r = 20; o.rg = "10–20"; o.stop = 1; return o; }
+    var SQUAT = { n: "彈力繩深蹲", top: 1, v: "https://fitwill.app/zh-hk/exercise/0784/squat-with-band/", tp: [["下放", 2], ["站起", 1]], d: "腳踩彈力繩，兩端拉到肩前；膝蓋朝腳尖方向。太難：不用彈力繩。太簡單：下蹲3秒、底部停1秒。" };
+    var RDL = { n: "彈力繩羅馬尼亞硬舉", top: 1, v: L + "0895/band-deadlift/", tp: [["下放", 2], ["站起", 1]], d: "腳踩彈力繩，膝微彎，屁股往後推，背打直。太難：換較輕的繩。太簡單：雙繩或改單腳。" };
+    var WALL = { n: "推牆", v: "https://patient.info/video/wall-press-up", tp: [["下放", 2], ["推起", 1]], d: "手撐牆、與肩同高略寬，身體成一直線，手肘約45度。太難：腳站近一點。太簡單：腳再往後站，之後改撐穩固的桌緣。" };
+    var ROW = { n: "彈力繩坐姿划船", v: L + "0929/band-straight-back-seated-row/", tp: [["拉", 1], ["停", 1], ["放", 2]], d: "腿伸直，繩繞過腳底，手肘往後拉、停1秒。太難：換較輕的繩。太簡單：雙繩或握短一點。" };
+    var SPLIT = { n: "啞鈴分腿蹲", top: 1, side: 1, v: L + "2959/dumbbell-split-squat/", tp: [["下放", 2], ["站起", 1]], d: "雙手持啞鈴，前後站，身體直直往下。太難：不拿啞鈴、手扶牆。太簡單：後腳墊高在穩固的椅上。" };
+    var HIP = { n: "彈力繩臀推", top: 1, v: L + "2760/resistance-band-hip-thrust/", tp: [["推起", 1], ["停", 1], ["放", 2]], d: "彈力繩橫過髖部、兩端固定壓地，上背靠穩固的椅凳。太難：躺地上做臀橋。太簡單：頂端停2秒或改單腳。" };
+    var PRESS = { n: "彈力繩肩推", v: L + "0698/shoulder-press-with-band/", tp: [["推起", 1], ["放下", 2]], d: "腳踩彈力繩，往頭頂推，不後仰。太難：坐著用2公斤啞鈴。太簡單：換較重的繩。" };
+    var BUG = { n: "死蟲式", s: 2, r: 8, rg: "8", side: 1, v: "https://www.ama-assn.org/public-health/prevention-wellness/beginner-friendly-core-move-does-more-you-think", tp: [["伸出", 3], ["收回", 2]], d: "仰躺，下背貼地，對側手腳慢慢伸出。太難：只動腳。太簡單：手持2公斤啞鈴。" };
     var D = {
-      A: [
-        { n: "踩帶高腳杯深蹲", s: 3, r: [5, 8, 12], rg: ["5", "8", "10–12"], tp: [["下放", 3], ["停", 1], ["站起", 1]], d: "下放3秒、底部停1秒；膝蓋對準腳尖；背挺直、胸口抬起。" },
-        { n: "踩帶羅馬尼亞硬舉", s: 3, r: [5, 8, 12], rg: ["5", "8", "10–12"], tp: [["下放", 3], ["停", 1], ["站起", 1]], d: "髖往後推、膝微彎；背保持平直；臀和大腿後側有拉感，下背不該痠；站起時夾臀。" },
-        { n: "牆面伏地挺身", s: 3, r: [5, 8, 12], rg: ["5", "8", "10–12"], tp: [["下放", 3], ["停", 1], ["推起", 1]], d: "手扶牆、身體成直線；肩膀不聳；推出時肩胛微微往前展開。做到3×8都沒有代償，再改扶桌面→椅子→膝蓋著地。" },
-        { n: "踩帶俯身划船", s: 3, r: [5, 8, 12], rg: ["5", "8", "10–12"], tp: [["拉", 1], ["停", 1], ["放", 3]], d: "背打平；先收肩胛再拉手肘，停1秒。阻力太重就握靠近腳邊、讓帶子鬆一點。" },
-        { n: "彈力帶拉開", s: 3, r: [5, 8, 12], rg: ["5", "8", "12"], tp: [["拉", 1], ["停", 1], ["放", 2]], d: "握寬一點、帶子鬆一點；手臂與胸同高；只拉到胸口；後頸放鬆不聳肩。" },
-        { n: "死蟲式", s: 3, r: [5, 8, 10], rg: ["5", "8", "8–10"], side: 1, tp: [["伸出", 3], ["收回", 2]], d: "下背全程貼地；對側手腳慢慢伸出；呼氣收腹；腰一離地就縮小幅度。" }],
-      B: [
-        { n: "彈力帶臀橋", s: 3, r: [5, 8, 12], rg: ["5", "8", "10–12"], tp: [["推起", 1], ["夾臀停", 2], ["放", 2]], d: "腳跟推地；頂點夾臀停2秒；肋骨收住不挺腰；大腿前側不該比臀部痠。" },
-        { n: "後撤弓箭步（扶牆或椅背）", s: 3, r: [5, 8, 10], rg: ["5", "8", "8–10"], side: 1, tp: [["下放", 3], ["停", 1], ["站起", 1]], d: "一手扶穩；重心放前腳；上身微前傾；後膝輕輕靠近地面不要砸。" },
-        { n: "牆面伏地挺身", s: 3, r: [5, 8, 12], rg: ["5", "8", "10–12"], tp: [["下放", 3], ["停", 1], ["推起", 1]], d: "手扶牆、身體成直線；肩膀不聳；推出時肩胛微微往前展開。" },
-        { n: "俯趴下拉", s: 3, r: [5, 8, 10], rg: ["5", "8", "10"], tp: [["拉", 1], ["停", 1], ["放", 3]], d: "趴地、手臂前伸；手肘往兩側拉到肋骨旁，停1秒；不要用力抬頭或抬腰。" },
-        { n: "俯趴 Y-T-W", s: 2, cyc: ["Y", "T", "W"], p: [5, 6, 8], tp: [["抬", 1], ["停", 1], ["放", 2]], d: "拇指朝上；先收肩胛再抬手；動作小而慢，手臂只離地一點點也可以。每個字母做完才換下一個。" },
-        { n: "側棒式", s: 3, t: [15, 20, 30], rg: ["15秒", "20秒", "20–30秒"], side: 1, d: "身體成一直線；臀部不下沉；肩膀在手肘正上方。做不到就改膝蓋著地。" }],
-      W: [
-        { n: "原地踏步／輕鬆走", s: 1, t: 60, rg: "60秒", d: "手臂自然擺動，讓身體微微發熱。" },
-        { n: "肩膀繞環", s: 1, r: 10, rg: "10（前後各5次）", tempo: 3, d: "手臂放鬆畫大圈；肩膀不要聳。" },
-        { n: "髖關節繞圈", s: 1, r: 8, rg: "8", side: 1, tempo: 3, d: "扶牆站穩；單腳抬膝往外畫大圈。" },
-        { n: "徒手深蹲", s: 1, r: 8, rg: "8", tempo: 3, d: "膝蓋對準腳尖；背挺直；蹲到舒服的深度。" },
-        { n: "輕阻力彈力帶拉開", s: 1, r: 8, rg: "8", tempo: 3, d: "用最輕的阻力；手臂與胸同高；先啟動肩胛。" }],
+      A: [SQUAT, RDL, WALL, ROW, BUG].map(function (e, i) { return i < 4 ? main(e) : e; }),
+      B: [SPLIT, HIP, PRESS, ROW, WALL].map(function (e) { return e.m ? e : main(e); }),
+      W: [],
       P: [
         { n: "收下巴", s: 1, r: 10, rg: "10（停2秒）", tp: [["縮", 1], ["停", 2], ["放", 1]], d: "沿水平方向把頭往後縮；不要低頭或仰頭；感覺在下巴後方深處。" },
         { n: "門框胸肌伸展", s: 2, t: 30, rg: "左右各30秒", side: 1, fixed: 1, rs: 5, d: "手肘與肩同高或略低；身體前傾到有拉感但不痛；肩膀不聳、不憋氣。" },
@@ -10248,15 +10244,22 @@
     var TABS = { W: "暖身", A: "訓練A", B: "訓練B", P: "收操", C: "走路慢跑" }, tab = "A", done = {}, R = null, tm = null, ac = null, wl = null;
     var $ = function (i) { return document.getElementById(i); };
     var ov = $("wktOv"); if (!ov) return;
-    var saved = jget("wktDone", {}); if (saved.date === today()) done = saved.done || {};
-    var IDS = ["wktPrep", "wktRest", "wktLv", "wktAuto"];
+    var saved = jget("wktDone2", {}); if (saved.date === today()) done = saved.done || {};
+    var IDS = ["wktPrep", "wktRest", "wktStg", "wktAuto"];
     try { var sv = JSON.parse(localStorage.getItem("wktSettings3") || "{}"); IDS.forEach(function (i) { if (sv[i]) $(i).value = sv[i]; }); } catch (e) { }
-    function C() { return { prep: +$("wktPrep").value || 5, rest: +$("wktRest").value || 90, lv: +$("wktLv").value || 0, auto: $("wktAuto").value === "1" }; }
-    function nsets(e) { return e.s; }
+    function C() { return { prep: +$("wktPrep").value || 5, rest: +$("wktRest").value || 90, lv: +$("wktStg").value || 0, auto: $("wktAuto").value === "1" }; }
+    function nsets(e) { if (!e.m) return e.s; var lv = C().lv; return lv === 4 && e.top ? 4 : [2, 3, 2, 3, 3][lv]; }
+    /* 暖身：快走5分鐘＋當天（非訓練日看訓練A）前兩個動作的輕阻力組 */
+    function warm() {
+      var k = plan(selDay, curWk()).first; if (k !== "A" && k !== "B") k = "A";
+      return [{ n: "快走或原地踏步", s: 1, t: 300, rg: "5分鐘", d: "走到身體微微發熱。" }].concat(D[k].slice(0, 2).map(function (e) {
+        return { n: "熱身組：" + e.n, s: 1, r: 8, rg: "8（很輕的阻力）", side: e.side, v: e.v, tp: e.tp, d: "用很輕的阻力或不拿重量，先熟悉動作路線。" };
+      }));
+    }
     /* 依訓練階段取這個動作的次數／秒數／文字 */
     function pick(v, lv) { return Array.isArray(v) ? v[lv] : v; }
     function eff(e) {
-      var lv = C().lv, o = Object.assign({}, e);
+      var lv = 0, o = Object.assign({}, e);
       if (e.cyc) { o.per = e.p[lv]; o.r = o.per * e.cyc.length; o.rg = "每個字母 " + o.per + " 下"; }
       else { o.r = pick(e.r, lv); o.t = pick(e.t, lv); o.rg = pick(e.rg, lv); }
       return o;
@@ -10271,10 +10274,11 @@
     }
     function tpText(e) { return tpOf(e).map(function (x) { return x[0] + x[1] + "秒"; }).join("・"); }
     function renderList() {
+      D.W = warm();
       var todays = plan(selDay, curWk()).ch.map(function (c) { return c[1]; });
       $("wktTabs").innerHTML = Object.keys(TABS).map(function (k) { return '<button type="button" class="' + (k === tab ? "on" : todays.indexOf(k) > -1 ? "plan" : "") + '" data-t="' + k + '">' + TABS[k] + '</button>'; }).join("");
       var sel = function (i) { var s = $(i); return s.options[s.selectedIndex].text; };
-      $("wktSetSum").textContent = "第" + curWk() + "週・" + sel("wktLv").split("（")[0] + "・休息" + sel("wktRest") + "・" + sel("wktAuto");
+      $("wktSetSum").textContent = (curWk() === 1 ? "A-B-A" : "B-A-B") + "・" + sel("wktStg").split("：")[0] + "・休息" + sel("wktRest") + "・" + sel("wktAuto");
       renderGo();
       if (tab === "C") { renderC(); return; }
       $("wktList").innerHTML = D[tab].map(function (e, i) {
@@ -10310,9 +10314,10 @@
 
     /* 走路／慢跑：倒數計時，可暫停、分次累積（當天累積存在本機） */
     var CARDIO = [
-      { id: "fast", n: "快走", min: 35, rg: "30–40分", d: "強度「有點喘但還能說話」。" },
+      { id: "fast", n: "快走", min: 40, rg: "40分", d: "能講話、但唱不了歌。" },
+      { id: "bike", n: "腳踏車", min: 40, rg: "40分", d: "能講話、但唱不了歌。" },
+      { id: "hike", n: "戶外走路／健行", min: 70, rg: "70分", d: "快走、爬山等喜歡的活動。" },
       { id: "easy", n: "輕鬆散步", min: 20, rg: "10–30分", d: "恢復日，不用走到累。" },
-      { id: "hike", n: "戶外走路／健行", min: 50, rg: "40–60分", d: "放鬆為主。" },
       { id: "jog", n: "慢跑", min: 20, rg: "自訂", d: "配速以能順暢呼吸為準。" }];
     function pad(n) { return n < 10 ? "0" + n : "" + n; }
     function fmt(s) { s = Math.max(0, Math.ceil(s)); return pad(Math.floor(s / 60)) + ":" + pad(s % 60); }
@@ -10351,6 +10356,7 @@
       drawC();
     }
     function drawC() {
+      $("wktDemo").hidden = true;
       var a = R.cardio, m = $("wktMain"), rem = R.target - R.acc;
       $("wktRn").textContent = a.n; $("wktRs").textContent = "今日累積 " + fmt(R.acc) + " ／ 目標 " + fmt(R.target);
       $("wktRt").textContent = a.d + "可隨時暫停或結束，下次開始會接續累積。";
@@ -10432,25 +10438,24 @@
     document.addEventListener("visibilitychange", function () { if (!V || !V.run) return; if (document.visibilityState === "visible") { ivLock(); tickIv(); } });
     window.addEventListener("pagehide", saveIv);
 
-    /* 一週規劃：第1週 A-B-A，第2週 B-A-B；本週是第幾週可在設定切換，之後每週自動交替 */
+    /* 一週規劃：A-B-A、B-A-B 每週交替；本週排法可在設定切換 */
     var selDay = (new Date().getDay() + 6) % 7;
     var WD = ["一", "二", "三", "四", "五", "六", "日"];
     function wIdx() { var d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7) / 604800000); }
     function curWk() { var s = jget("wktWeek", null); if (!s) return 1; return ((wIdx() - s.idx) % 2 === 0) ? +s.v : 3 - s.v; }
     function plan(di, wk) {
       var X = wk === 1 ? "A" : "B", Y = X === "A" ? "B" : "A";
-      var tr = function (k) { return { s: k, t: "訓練" + k + "（約40分）：暖身 → 訓練" + k + " → 收操", ch: [["暖身", "W"], ["訓練" + k, k], ["收操", "P"]], first: k }; };
+      var tr = function (k) { return { s: k, t: "重訓" + k + "（45–50分）：暖身 → 訓練" + k + " → 收操", ch: [["暖身", "W"], ["訓練" + k, k], ["收操", "P"]], first: k }; };
       if (di === 0 || di === 4) return tr(X);
       if (di === 2) return tr(Y);
-      if (di === 1) return { s: "快走", t: "快走 30–40 分＋姿勢調整約6分", ch: [["快走", "C"], ["姿勢調整", "P"]], first: "C" };
-      if (di === 3) return { s: "散步", t: "休息或輕鬆散步 10–30 分＋姿勢調整約6分", ch: [["散步", "C"], ["姿勢調整", "P"]], first: "C" };
-      if (di === 5) return { s: "健行", t: "戶外走路或健行 40–60 分＋姿勢調整約6分", ch: [["走路", "C"], ["姿勢調整", "P"]], first: "C" };
+      if (di === 1 || di === 3) return { s: "快走", t: "快走或腳踏車 40 分＋姿勢調整約6分", ch: [["快走／腳踏車", "C"], ["姿勢調整", "P"]], first: "C" };
+      if (di === 5) return { s: "健行", t: "快走、爬山等喜歡的活動 70 分＋姿勢調整約6分", ch: [["健行", "C"], ["姿勢調整", "P"]], first: "C" };
       return { s: "休", t: "完全休息，好好睡覺（7–8小時）；想動可以輕鬆散步。", ch: [["輕鬆散步", "C"]], first: null };
     }
     function renderSched() {
       var wk = curWk(), td = (new Date().getDay() + 6) % 7, di = selDay, p = plan(di, wk);
       $("wktWk").value = "" + wk;
-      $("wktToday").innerHTML = '<h4>' + (di === td ? '今天・' : '') + '週' + WD[di] + '（第' + wk + '週）</h4><p>' + p.t + '</p>';
+      $("wktToday").innerHTML = '<h4>' + (di === td ? '今天・' : '') + '週' + WD[di] + '（' + (wk === 1 ? 'A-B-A' : 'B-A-B') + ' 週）</h4><p>' + p.t + '</p>';
       $("wktWeek").innerHTML = WD.map(function (w, i) { return '<button type="button" data-d="' + i + '" class="wkt-day' + (i === td ? " on" : "") + (i === di ? " sel" : "") + (i === 6 ? " rest" : "") + '">週' + w + '<b>' + plan(i, wk).s + '</b></button>'; }).join("");
     }
 
@@ -10474,7 +10479,7 @@
     function finishStep() {
       var cur = R.st[R.i], nx = R.st[R.i + 1];
       setEndSnd();
-      if (!nx) { R.ph = "done"; done[R.key] = 1; jset("wktDone", { date: today(), done: done }); draw(); return; }
+      if (!nx) { R.ph = "done"; done[R.key] = 1; jset("wktDone2", { date: today(), done: done }); draw(); return; }
       R.i++;
       if (nx.set !== cur.set) { R.ph = "rest"; R.left = (R.e.rs != null ? R.e.rs : R.c.rest); draw(); } else enterPrep();
     }
@@ -10495,6 +10500,7 @@
       $("wktSkip").style.display = R.ph === "done" ? "none" : ""; $("wktSkip").textContent = "跳過"; $("wktEnd").textContent = R.ph === "done" ? "返回清單" : "結束";
       var e = R.e, st = R.st[R.i], m = $("wktMain");
       $("wktRn").textContent = e.n; $("wktRt").textContent = e.d;
+      var demo = $("wktDemo"); demo.hidden = !e.v; if (e.v) demo.href = e.v;
       $("wktRs").textContent = R.ph === "done" ? "全部完成" : "第 " + st.set + " / " + R.ns + " 組" + (st.side ? "・" + st.side + (e.t ? "側" : "邊") : "");
       $("wktStage").className = "wkt-stage " + R.ph;
       if (R.ph === "prep") { $("wktPhase").textContent = "準備開始"; $("wktBig").textContent = R.left; $("wktHint").textContent = "調整姿勢，倒數結束就開始動作"; m.textContent = "立即開始"; }
@@ -10506,12 +10512,14 @@
           var cue = e.cyc ? "　現在做：" + e.cyc[Math.min(e.cyc.length - 1, Math.floor(R.reps / e.per))] : "";
           if (R.c.auto) { var sg = segAt(e, R.tc); $("wktPhase").textContent = sg.name + (tpOf(e).length > 1 ? "　" + sg.left : ""); $("wktHint").textContent = "節奏：" + tpText(e) + cue; }
           else $("wktHint").textContent = "每做完一下，點一下畫面。建議節奏：" + tpText(e) + cue;
+          if (e.stop) $("wktHint").textContent += "。做 10–20 下，剩 1–3 下力氣就按「完成這組」";
           $("wktBig").textContent = R.reps + " / " + e.r; m.textContent = R.reps >= e.r ? "完成這組 ✓" : "完成這組";
         }
       } else { $("wktPhase").textContent = "太棒了"; $("wktBig").textContent = "✓"; $("wktHint").textContent = e.n + " 已完成"; var nx = nextStep(R.key.charAt(0)); m.textContent = !nx ? "完成，返回清單" : nx.next ? nx.label + " ▶" : "下一個" + nx.label + " ▶"; }
       $("wktPause").style.display = R.ph === "done" ? "none" : "";
       $("wktPause").textContent = R.paused ? "繼續" : "暫停";
     }
+    $("wktDemo").onclick = function () { if (R && !R.cardio && R.ph !== "done") { R.paused = true; draw(); } };
     $("wktStage").onclick = function () { if (R && R.ph === "work" && !R.c.auto) bump(1); };
     $("wktMain").onclick = function () { if (!R) return; if (R.cardio) { if (R.ph === "prep") enterWorkC(); else if (R.ph === "work") { R.paused = !R.paused; saveAcc(); drawC(); } else end(); return; } if (R.ph === "prep") enterWork(); else if (R.ph === "rest") enterPrep(); else if (R.ph === "work") finishStep(); else { var nx = nextStep(R.key.charAt(0)); if (nx) { tab = nx.t; renderList(); start(nx.i); } else end(); } };
     $("wktPause").onclick = function () { if (R) { R.paused = !R.paused; draw(); } };
