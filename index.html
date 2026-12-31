@@ -3298,11 +3298,43 @@
 
     
     .goal-close { display: none; }
-    
+    #blockGoal, footer, .cal-open-btn, #syncFloatBtn { display: none !important; }
+    #logsOverlay > #blockLogs { height: auto; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; display: flex; flex-direction: column; }
+    #blockLogs > .hint, #blockLogs .hero-logs-title, #logCount { display: none; }
+    #blockLogs .hero-logs-head { margin: 0; }
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; overflow-y: auto; min-height: 0; }
+    .panel h4 { margin: 0 0 10px; font-size: 14px; }
+    .panel * + h4 { margin-top: 22px; }
+    .duo-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+    .duo-presets button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; font: inherit; font-size: 13px; font-weight: 700; padding: 7px 14px; cursor: pointer; }
+    .duo-presets .on { background: var(--protein-dark); border-color: var(--protein-dark); color: #fff; }
+    .duo-sum { display: grid; gap: 14px; margin-top: 16px; font-size: 12px; color: var(--ink-soft); }
+    .duo-sum b { display: block; font-family: var(--font-num); font-size: 18px; color: var(--ink); }
+    .duo-sum .cal b { font-size: 34px; }
+    .duo-sum b small { font-size: 12px; font-weight: 500; color: var(--ink-soft); margin-left: 2px; }
+    .duo-sum i { display: block; height: 7px; margin-top: 4px; border-radius: 4px; background: var(--line); overflow: hidden; }
+    .duo-sum em { display: block; height: 100%; background: var(--cal); }
+    .duo-sum .pro em { background: var(--protein); }
+    .duo-sum .fat em { background: var(--fat); }
+    .duo-sum .sug em { background: var(--carb); }
+    .duo-sum .over em { background: var(--danger); }
+    .duo-sum .over b { color: var(--danger); }
+    .goal-compact.duo-goal { grid-template-columns: 1fr 1fr; margin-top: 14px; }
+    .panel .link { display: block; border: 0; background: none; margin-top: 18px; padding: 0; font: inherit; font-size: 13px; color: var(--protein-dark); text-decoration: underline; cursor: pointer; }
+    .panel .week-dots-grid { padding: 8px; }
+    .duo-wk { display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; font-size: 13px; padding: 8px 0; cursor: pointer; }
+    .log-macros .k { font-size: 14px; font-weight: 700; }
+    body.goal-modal #blockGoal { display: block !important; position: fixed; z-index: 57; top: 8vh; left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 24px)); max-height: 80vh; overflow-y: auto; box-shadow: 0 0 0 100vmax rgba(68, 48, 33, .4); }
+    body.goal-modal .goal-close { display: block; margin: 12px 12px 0 auto; }
+    body.goal-modal :is(#presetBar, #remainGrid, .week-dots-inline, #toggleGoals) { display: none; }
+    .board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    #blockLogs .hero-logs-head { flex-wrap: wrap; }
+    @media (max-width: 1219px) { #blockLogs .list-toolbar { margin-right: 44px; } }
+
     @media (min-width: 1220px) {
+      #logsOverlay > #blockLogs { height: 100%; }
       :root { --group-w: min(1500px, calc(100vw - 32px)); --wide-left: max(16px, calc((100vw - 1500px) / 2)); }
       .app { max-width: none; margin: 0; padding: 84px 0 0 !important; }
-      #blockGoal, footer, .cal-open-btn, #syncFloatBtn { display: none !important; }
       .topbar { position: fixed; top: 0; left: 0; right: 0; margin: 0; padding: 12px calc(var(--wide-left) + 532px) 12px var(--wide-left); height: 72px; display: flex; align-items: center; gap: 12px; background: #F6E7BF; }
       .topbar-row { flex: 1; gap: 14px; }
       .topbar-title { font-size: 19px; }
@@ -3316,40 +3348,12 @@
       .dock-menu { bottom: auto; top: calc(100% + 8px); }
 
       #logsOverlay { display: block; position: fixed; top: 84px; bottom: 16px; left: var(--wide-left); width: var(--group-w); }
-      #logsOverlay > #blockLogs { height: 100%; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; display: flex; flex-direction: column; }
-      #blockLogs > .hint, #blockLogs .hero-logs-title, #logCount { display: none; }
-      #blockLogs .hero-logs-head { margin: 0; }
       #blockLogs .list-toolbar { margin: 0 292px 8px 0; }
       #logList { flex: 1; min-height: 0; }
       .board { height: 100%; display: grid; grid-template-columns: 300px minmax(0, 1fr) 280px; grid-template-rows: minmax(0, 1fr); gap: 12px; }
-      .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; overflow-y: auto; min-height: 0; }
-      .panel h4 { margin: 0 0 10px; font-size: 14px; }
-      .panel * + h4 { margin-top: 22px; }
-      .duo-presets { display: flex; flex-wrap: wrap; gap: 6px; }
-      .duo-presets button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; font: inherit; font-size: 13px; font-weight: 700; padding: 7px 14px; cursor: pointer; }
-      .duo-presets .on { background: var(--protein-dark); border-color: var(--protein-dark); color: #fff; }
-      .duo-sum { display: grid; gap: 14px; margin-top: 16px; font-size: 12px; color: var(--ink-soft); }
-      .duo-sum b { display: block; font-family: var(--font-num); font-size: 18px; color: var(--ink); }
-      .duo-sum .cal b { font-size: 34px; }
-      .duo-sum b small { font-size: 12px; font-weight: 500; color: var(--ink-soft); margin-left: 2px; }
-      .duo-sum i { display: block; height: 7px; margin-top: 4px; border-radius: 4px; background: var(--line); overflow: hidden; }
-      .duo-sum em { display: block; height: 100%; background: var(--cal); }
-      .duo-sum .pro em { background: var(--protein); }
-      .duo-sum .fat em { background: var(--fat); }
-      .duo-sum .sug em { background: var(--carb); }
-      .duo-sum .over em { background: var(--danger); }
-      .duo-sum .over b { color: var(--danger); }
-      .goal-compact.duo-goal { grid-template-columns: 1fr 1fr; margin-top: 14px; }
-      .panel .link { display: block; border: 0; background: none; margin-top: 18px; padding: 0; font: inherit; font-size: 13px; color: var(--protein-dark); text-decoration: underline; cursor: pointer; }
-      .panel .week-dots-grid { padding: 8px; }
-      .duo-wk { display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; font-size: 13px; padding: 8px 0; cursor: pointer; }
-      .log-macros .k { font-size: 14px; font-weight: 700; }
 
       .food-detail { left: 50%; }
       body .select-bar { bottom: 24px; left: 50%; width: 604px; }
-      body.goal-modal #blockGoal { display: block !important; position: fixed; z-index: 57; top: 12vh; left: calc(50% - 280px); width: 560px; max-height: 80vh; overflow-y: auto; box-shadow: 0 0 0 100vmax rgba(68, 48, 33, .4); }
-      body.goal-modal .goal-close { display: block; margin: 12px 12px 0 auto; }
-      body.goal-modal :is(#presetBar, #remainGrid, .week-dots-inline, #toggleGoals) { display: none; }
     }
 </style>
 </head>
@@ -5272,7 +5276,7 @@
         renderProgressGrid(totals, goals, pendingMealTotals());
         renderAddHeader(totals, goals, pendingMealTotals());
         renderWeekDotsGrid();
-        if (wideQuery.matches) renderLogList(); // 目標改了，兩欄也要跟著更新
+        renderLogList(); // 目標改了，看板也要跟著更新
         var who = ' · ' + PROFILES[activeProfile()].name;
         document.querySelector('#secWorkout h2').textContent = '運動紀錄' + who;
         document.querySelector('#secSnackNow h2').textContent = '🍪 現在可以吃什麼' + who;
@@ -5774,8 +5778,6 @@
         return '<div class="log-group' + (expanded ? ' expanded' : '') + '" data-group-id="' + escapeHtml(groupId) + '">' + head + subList + '</div>';
       }
 
-      var wideQuery = window.matchMedia('(min-width: 1220px)');
-      wideQuery.addEventListener('change', function () { renderLogList(); });
 
       function logEntriesHtml(logs) {
         // 依 groupId 把同一批「全部加入紀錄」送出的項目包成一組；沒有 groupId
@@ -5827,7 +5829,7 @@
           '<div class="goal-compact duo-goal">' + buildGoalCompactHtml(t, goals) + '</div>' +
           '<button type="button" class="link" data-act="goals" data-person="' + k + '">調整目標</button></aside>' +
           '<div class="panel"><h4>飲食紀錄　' + logs.length + ' 筆</h4>' +
-          (logs.length ? logEntriesHtml(logs) : '<div class="empty">這天還沒有紀錄，按上方「記一餐」開始。</div>') +
+          (logs.length ? logEntriesHtml(logs) : '<div class="empty">這天還沒有紀錄，按「記一餐」開始。</div>') +
           '</div><aside class="panel"><h4>近 7 天</h4><div class="week-dots-grid">' + weekColsHtml(k) + '</div>' +
           (legend ? legend.outerHTML : '') +
           '<h4>當日運動</h4>' + (workouts || '<p class="hint">還沒有運動紀錄</p>') +
@@ -5870,33 +5872,19 @@
         close.textContent = '✕ 關閉';
         close.addEventListener('click', function () { document.body.classList.remove('goal-modal'); });
         document.getElementById('blockGoal').prepend(close);
-        document.getElementById('syncDot').addEventListener('click', function () { if (wideQuery.matches) doManualResync(); });
+        document.getElementById('syncDot').addEventListener('click', function () { doManualResync(); });
         placeExpiry();
-        wideQuery.addEventListener('change', placeExpiry);
       }
-      // 到期提醒在電腦版放到頂端（左側目標卡已併入兩欄）
+      // 到期提醒放在看板上方
       function placeExpiry() {
-        var el = document.getElementById('expiryAlert');
-        document.querySelector(wideQuery.matches ? '#blockLogs .hero-logs-head' : '#blockGoal .goal-info-row').appendChild(el);
-        if (!wideQuery.matches) document.body.classList.remove('goal-modal');
+        document.querySelector('#blockLogs .hero-logs-head').appendChild(document.getElementById('expiryAlert'));
       }
 
       function renderLogList() {
         var el = document.getElementById('logList');
-        var countEl = document.getElementById('logCount');
         renderLogSelectBar();
-        if (wideQuery.matches) {
-          if (countEl) countEl.textContent = state.currentDate;
-          el.innerHTML = renderPersonColumn(activeProfile());
-        } else {
-          var logs = logsForCurrentDate();
-          if (countEl) countEl.textContent = logs.length ? (logs.length + ' 筆') : '';
-          if (!logs.length) {
-            el.innerHTML = '<div class="empty">這天還沒有紀錄，按「記一餐」開始吧。</div>';
-            return;
-          }
-          el.innerHTML = logEntriesHtml(logs);
-        }
+        document.getElementById('logCount').textContent = state.currentDate;
+        el.innerHTML = renderPersonColumn(activeProfile());
 
         // checkbox 的「部分選取」樣式（indeterminate）沒辦法用 HTML 屬性表示，要用 JS 補上。
         el.querySelectorAll('[data-indeterminate="1"]').forEach(function (cb) { cb.indeterminate = true; });
@@ -7584,8 +7572,7 @@
           if (!btn) return;
           var k = btn.getAttribute('data-profile');
           if (!PROFILES[k] || state.settings.profile === k) return;
-          var confirmMsg = '切換到「' + PROFILES[k].name + '」（' + PROFILES[k].desc + '）？\n將改為顯示這個身份的今日目標與紀錄。';
-          if (!wideQuery.matches && !window.confirm(confirmMsg)) return;
+          
           state.settings.profile = k;
           // 需求 3：切換頁面身份後，「這一餐算誰的」預設值要跟著換成新頁面的身份，
           // 不然使用者會覺得選單卡在舊身份、卻要多按一次才會改過來。
