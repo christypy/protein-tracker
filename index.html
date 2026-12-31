@@ -3147,11 +3147,15 @@
        ===================================================================== */
     @media (min-width: 1220px) {
       :root {
-        --wide-left: max(16px, calc((100vw - 1160px) / 2));
-        --main-right: calc(var(--wide-left) + 640px);
+        --main-w: clamp(400px, 31vw, 560px);
+        --logs-w: min(960px, calc(100vw - var(--main-w) - 124px));
+        --group-w: calc(var(--main-w) + var(--logs-w) + 92px);
+        --wide-left: max(16px, calc((100vw - var(--group-w)) / 2));
+        --sheet-w: max(var(--main-w), 560px);
       }
 
       .app {
+        max-width: var(--main-w);
         margin-left: var(--wide-left);
         margin-right: 0;
       }
@@ -3162,8 +3166,8 @@
         position: fixed;
         inset: auto;
         top: 16px;
-        left: calc(var(--main-right) + 24px);
-        width: 440px;
+        left: calc(var(--wide-left) + var(--main-w) + 20px);
+        width: var(--logs-w);
         padding: 0;
         background: transparent;
         z-index: 20;
@@ -3172,39 +3176,43 @@
       #logsOverlay > .card-block {
         max-width: none;
         width: 100%;
-        max-height: calc(100vh - 32px);
-        max-height: calc(100dvh - 32px);
+        max-height: calc(100vh - 110px);
+        max-height: calc(100dvh - 110px);
         padding: 18px;
       }
 
       /* 彈出視窗專用的開關在這個版面用不到 */
-      /* 右側懸浮按鈕移到紀錄欄右邊的空白欄（整組版面最右側），
-         不蓋住主欄與紀錄欄的內容 */
-      .profile-tabs {
-        right: calc(100vw - var(--wide-left) - 1104px - 52px);
-      }
-
-      .dock {
-        left: auto; transform: none; bottom: 16px; width: 60px; padding: 4px;
-        right: calc(100vw - var(--wide-left) - 1160px);
-        grid-template-columns: 1fr;
-      }
-      .dock-btn { font-size: 10.5px; }
-      .dock-menu { right: calc(100% + 8px); bottom: 0; }
-
-      /* 底部固定面板與勾選列：以主欄為中心，而不是整個視窗 */
+      /* 底部固定面板：對齊左側主欄 */
       .food-detail {
-        left: calc(var(--wide-left) + 320px);
+        left: calc(var(--wide-left) + var(--sheet-w) / 2);
+        max-width: var(--sheet-w);
       }
-
-      .add-overlay > #secAdd {
-        left: var(--wide-left);
-      }
-
+      .add-overlay > #secAdd { left: var(--wide-left); width: var(--sheet-w); }
       .select-bar {
-        left: calc(var(--wide-left) + 320px);
-        width: 604px;
+        left: calc(var(--wide-left) + var(--sheet-w) / 2);
+        width: calc(var(--sheet-w) - 36px);
       }
+      /* 紀錄的勾選列：對齊右側紀錄區 */
+      #logSelectBar, #logCombineBar {
+        left: calc(var(--wide-left) + var(--main-w) + 20px + var(--logs-w) / 2);
+        width: min(604px, var(--logs-w));
+      }
+
+      /* 兩人紀錄並列 */
+      #blockLogs > .hint { display: none; }
+      .duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+      .duo-col { min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 0 10px 6px; }
+      .duo-col.active { border-color: var(--protein); }
+      .duo-head { position: sticky; top: -18px; z-index: 2; background: var(--card); padding: 10px 0 8px; border-bottom: 2px solid var(--line); }
+      .duo-col.active .duo-head { border-bottom-color: var(--protein); }
+      .duo-name { font-family: var(--font-display); font-weight: 700; font-size: 15px; }
+      .duo-name small { margin-left: 8px; font-family: var(--font-body); font-weight: 400; font-size: 11px; color: var(--ink-soft); }
+      .duo-sum { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 6px; font-size: 10.5px; color: var(--ink-soft); }
+      .duo-sum b { display: block; font-family: var(--font-num); font-size: 15px; color: var(--ink); }
+      .duo-sum .over b { color: var(--danger); }
+      .duo .log-item { flex-wrap: wrap; row-gap: 2px; }
+      .duo .log-macros { flex-basis: 100%; gap: 10px; padding-left: 48px; }
+      .duo .meal-sub-list { padding-left: 10px; margin-left: 2px; }
     }
 
     /* ---- 訓練計時計次器（⏱️）：全螢幕面板，點開始先跑緩衝倒數再開始計時／計次 ---- */
@@ -3334,6 +3342,14 @@
       .wk-stepper input[type=number] { font-size: 17px !important; }
     }
 
+    @media (min-width: 760px) {
+      .profile-tabs { top: auto; right: auto; bottom: 20px; left: calc(50% + 242px); flex-direction: row; }
+      .profile-tabs .profile-tab, .profile-tabs .sync-float-btn { width: 50px; height: 50px; }
+      .dock { width: 460px; }
+      .app { padding-bottom: 110px !important; }
+      body .select-bar { bottom: 90px; }
+      body .other-notice { bottom: 90px; }
+    }
 </style>
 </head>
 
@@ -3783,6 +3799,7 @@
           </div>
           <div class="wk-summary" id="wkSummary"></div>
           <div class="wk-list" id="wkList"></div>
+          <div class="btn-row" style="justify-content:center;"><button type="button" class="btn btn-ghost" id="wkMoveDayBtn" style="display:none;"></button></div>
         </div>
         <div id="wkTrendPane"></div>
       </div>
@@ -3802,6 +3819,7 @@
       </div>
       <div class="sheet-body">
         <div class="wk-saved-note" id="wkSavedNote" style="display:none;"></div>
+        <div class="field" id="wkPersonWrap"><label>這筆運動算誰的</label><select id="wkPerson"></select></div>
 
         <div class="wk-block">
           <label>部位</label>
@@ -4117,7 +4135,7 @@
 
     </div><!-- /settingsOverlay -->
 
-    <footer>資料一律先存在此裝置，操作不會卡著等試算表；設定 Google 試算表網址後會在背景同步、雙邊合併，不會互相蓋掉。<br><small>前端版本 v27-dock-popup</small><br><small id="goalSyncInfo">目標同步：尚未執行</small></footer>
+    <footer>資料一律先存在此裝置，操作不會卡著等試算表；設定 Google 試算表網址後會在背景同步、雙邊合併，不會互相蓋掉。<br><small>前端版本 v29-sync-move</small><br><small id="goalSyncInfo">目標同步：尚未執行</small></footer>
   </div>
 
   <script>
@@ -4426,14 +4444,13 @@
       async function sheetGet() {
         var url = state.settings.sheetUrl.trim() + (state.settings.sheetUrl.includes('?') ? '&' : '?') +
           'action=getData&token=' + encodeURIComponent(state.settings.token || '') + '&_=' + Date.now();
-        var res = await fetch(url, { method: 'GET', cache: 'no-store' });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        var data = await res.json();
+        var data = await fetchWithTimeout(url, { method: 'GET', cache: 'no-store' }, 45000);
         if (data.error) throw new Error(data.error);
         return data;
       }
       // 所有寫入先存進「待送清單」再依序送出；沒送成功就留著，下次連線補傳
       var outbox = null, flushing = null, flushTimer = null, waiters = {};
+      var duringSync = null, refreshing = null; // 同步進行中新增的寫入
       async function loadOutbox() {
         if (outbox) return;
         var list = [];
@@ -4445,7 +4462,12 @@
         var op = { k: uid('o'), action: action, payload: JSON.parse(JSON.stringify(payload)) };
         await loadOutbox();
         var done = new Promise(function (res, rej) { waiters[op.k] = { res: res, rej: rej }; });
+        // 同一筆運動紀錄只需保留最新內容，避免舊的失敗項目晚到、蓋掉新的
+        if (/^(add|update)Workout$/.test(action)) {
+          outbox = outbox.filter(function (o) { return !(/^(add|update)Workout$/.test(o.action) && o.payload.id === op.payload.id); });
+        }
         outbox.push(op);
+        if (duringSync) duringSync.push(op);
         await saveOutbox();
         clearTimeout(flushTimer);
         flushTimer = setTimeout(function () { flushOutbox().catch(function () { }); }, 300);
@@ -4453,6 +4475,7 @@
       }
       function flushOutbox() {
         if (flushing) return flushing.then(flushOutbox);
+        var failed = []; // 後端回報失敗的項目：留著下次再送，不能丟掉
         flushing = (async function () {
           await loadOutbox();
           while (outbox.length && hasSheet()) {
@@ -4469,25 +4492,82 @@
               Object.keys(waiters).forEach(function (k) { waiters[k].rej(err); delete waiters[k]; });
               throw err;
             }
+            var sent = {};
             ops.forEach(function (op, i) {
-              var r = results[i] || {}, w = waiters[op.k];
+              var r = results[i] || { error: '沒有收到回應' }, w = waiters[op.k];
+              sent[op.k] = true;
+              if (r.error) { op.tries = (op.tries || 0) + 1; if (op.tries < 20) failed.push(op); }
               if (w) { if (r.error) w.rej(new Error(r.error)); else w.res(r); delete waiters[op.k]; }
             });
-            outbox.splice(0, ops.length);
+            outbox = outbox.filter(function (o) { return !sent[o.k]; });
             await saveOutbox();
           }
-        })().finally(function () { flushing = null; });
+        })().finally(async function () {
+          if (failed.length) { outbox = failed.concat(outbox); await saveOutbox(); }
+          flushing = null;
+          updateSyncBadge();
+        });
         return flushing;
       }
+      function updateSyncBadge() {
+        var dot = document.getElementById('syncDot'), label = document.getElementById('syncLabel');
+        var n = outbox ? outbox.length : 0;
+        if (n) { dot.className = 'sync-dot warn'; label.textContent = n + ' 筆待同步'; }
+        else if (/待同步/.test(label.textContent)) { dot.className = 'sync-dot on'; label.textContent = '已連線試算表'; }
+      }
+      // 訊號差時請求可能一直沒回應，逾時就放棄，才不會卡住之後的同步
+      async function fetchWithTimeout(url, opts, ms) {
+        var ctl = new AbortController();
+        var timer = setTimeout(function () { ctl.abort(); }, ms);
+        try {
+          var res = await fetch(url, Object.assign({ signal: ctl.signal }, opts));
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return await res.json();
+        } catch (e) {
+          if (e.name === 'AbortError') throw new Error('連線逾時');
+          throw e;
+        } finally { clearTimeout(timer); }
+      }
       async function rawPost(action, payload) {
-        var res = await fetch(state.settings.sheetUrl.trim(), {
+        var data = await fetchWithTimeout(state.settings.sheetUrl.trim(), {
           method: 'POST',
           body: JSON.stringify({ action: action, payload: payload, token: state.settings.token || '' })
-        });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        var data = await res.json();
+        }, 90000);
         if (data.error) throw new Error(data.error);
         return data;
+      }
+      // 還沒送到（或剛剛才送出）的本機修改，疊回試算表資料上，避免被舊內容蓋掉
+      function applyPending(data, ops) {
+        ops.forEach(function (op) {
+          var m = /^(add|update)(Workout|Log|Food)$/.exec(op.action);
+          var list = m && data[m[2].toLowerCase() + 's'];
+          if (!list) return;
+          var i = list.findIndex(function (x) { return x.id === op.payload.id; });
+          var copy = Object.assign({}, i > -1 ? list[i] : {}, op.payload);
+          if (i > -1) list[i] = copy;
+          else if (m[1] === 'add') list.push(copy);
+        });
+      }
+      function refreshFromSheet(showStatus) {
+        if (refreshing) return refreshing;
+        duringSync = [];
+        refreshing = runRefresh(showStatus).finally(function () {
+          duringSync = null; refreshing = null; updateSyncBadge();
+        });
+        return refreshing;
+      }
+      // 自動重試：回到畫面、網路恢復、或有待送資料時
+      async function autoSync(full) {
+        if (!hasSheet() || navigator.onLine === false || document.visibilityState !== 'visible') return;
+        await loadOutbox();
+        var failed = document.getElementById('syncDot').classList.contains('err');
+        if (full || failed) {
+          await refreshFromSheet(false);
+          var a = document.activeElement;
+          if (!a || !/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) renderAll();
+        } else if (outbox.length) {
+          flushOutbox().catch(function () { });
+        }
       }
 
       function mergeById(remoteList, localList, deletedIds) {
@@ -4780,12 +4860,13 @@
       // 1) 抓試算表目前的資料 2) 比對哪些本機資料試算表還沒有 3) 有的話自動補傳，
       // 並把同步燈號改成準確反映「是不是真的全部同步完成」，不會再一直卡在
       // 「已連線試算表」卻其實漏了資料的狀態。
-      async function refreshFromSheet(showStatus) {
+      async function runRefresh(showStatus) {
         var dot = document.getElementById('syncDot');
         var label = document.getElementById('syncLabel');
         try {
           await flushOutbox();
           var data = await sheetGet();
+          applyPending(data, outbox.concat(duringSync || []));
 
           // 每日目標：跨裝置以較新的一邊為準。放在最前面、獨立 try/catch，
           // 這樣後面食材／紀錄合併就算出錯，目標也一定會先同步到。
@@ -5687,17 +5768,10 @@
         return '<div class="log-group' + (expanded ? ' expanded' : '') + '" data-group-id="' + escapeHtml(groupId) + '">' + head + subList + '</div>';
       }
 
-      function renderLogList() {
-        var el = document.getElementById('logList');
-        var countEl = document.getElementById('logCount');
-        renderLogSelectBar();
-        var logs = logsForCurrentDate();
-        if (countEl) countEl.textContent = logs.length ? (logs.length + ' 筆') : '';
-        if (!logs.length) {
-          el.innerHTML = '<div class="empty">這天還沒有紀錄，按「記一餐」開始吧。</div>';
-          return;
-        }
+      var wideQuery = window.matchMedia('(min-width: 1220px)');
+      wideQuery.addEventListener('change', function () { renderLogList(); });
 
+      function logEntriesHtml(logs) {
         // 依 groupId 把同一批「全部加入紀錄」送出的項目包成一組；沒有 groupId
         // （手動輸入、單選加入、或分組後只剩一項）的維持原本逐筆顯示。
         var order = [];
@@ -5714,11 +5788,53 @@
           }
         });
 
-        el.innerHTML = order.map(function (entry) {
+        return order.map(function (entry) {
           if (entry.single) return renderLogRow(entry.single);
           if (entry.items.length === 1) return renderLogRow(entry.items[0]);
           return renderMealGroup(entry.groupId, entry.items);
         }).join('');
+      }
+
+      // 寬螢幕：單一身份的一欄（當日合計＋紀錄）
+      function renderPersonColumn(k) {
+        var logs = logsForDateAndPerson(k);
+        var goals = goalsFor(k, state.currentDate);
+        var t = logs.reduce(function (acc, l) {
+          acc.cal += Number(l.cal) || 0;
+          acc.protein += Number(l.protein) || 0;
+          acc.fat += Number(l.fat) || 0;
+          acc.sugar += Number(logSugarVal(l)) || 0;
+          return acc;
+        }, { cal: 0, protein: 0, fat: 0, sugar: 0 });
+        function cell(label, v, max, limit) {
+          return '<span class="' + (limit && v > max ? 'over' : '') + '">' + label + '<b>' + v + '</b>／' + round1(max) + '</span>';
+        }
+        return '<section class="duo-col' + (k === activeProfile() ? ' active' : '') + '">' +
+          '<div class="duo-head"><div class="duo-name">' + escapeHtml(PROFILES[k].name) + '<small>' + logs.length + ' 筆</small></div>' +
+          '<div class="duo-sum">' + cell('熱量', Math.round(t.cal), goals.cal, true) +
+          cell('蛋白質', round1(t.protein), goals.protein, false) +
+          cell('脂肪', round1(t.fat), goals.fat, true) +
+          cell('糖', round1(t.sugar), goals.sugar, true) + '</div></div>' +
+          (logs.length ? logEntriesHtml(logs) : '<div class="empty">這天還沒有紀錄</div>') +
+          '</section>';
+      }
+
+      function renderLogList() {
+        var el = document.getElementById('logList');
+        var countEl = document.getElementById('logCount');
+        renderLogSelectBar();
+        if (wideQuery.matches) {
+          if (countEl) countEl.textContent = state.currentDate;
+          el.innerHTML = '<div class="duo">' + PROFILE_ORDER.map(renderPersonColumn).join('') + '</div>';
+        } else {
+          var logs = logsForCurrentDate();
+          if (countEl) countEl.textContent = logs.length ? (logs.length + ' 筆') : '';
+          if (!logs.length) {
+            el.innerHTML = '<div class="empty">這天還沒有紀錄，按「記一餐」開始吧。</div>';
+            return;
+          }
+          el.innerHTML = logEntriesHtml(logs);
+        }
 
         // checkbox 的「部分選取」樣式（indeterminate）沒辦法用 HTML 屬性表示，要用 JS 補上。
         el.querySelectorAll('[data-indeterminate="1"]').forEach(function (cb) { cb.indeterminate = true; });
@@ -6722,7 +6838,7 @@
         function who(id) { var l = state.logs.find(function (x) { return x.id === id; }); return PROFILES[(l && l.person) || 'A'].name; }
         function opt(label, list, primary) { return { label: label, danger: primary, get: function () { return list; } }; }
         return popup('這是兩人分的食物，要刪除誰的？', '', [
-          opt('只刪 ' + who(ids[0]) + ' 的（' + ids.length + ' 筆）', ids),
+          opt((ids.some(function (id) { return who(id) !== who(ids[0]); }) ? '只刪已勾選的（' : '只刪 ' + who(ids[0]) + ' 的（') + ids.length + ' 筆）', ids),
           opt('只刪 ' + who(others[0]) + ' 的（' + others.length + ' 筆）', others),
           opt('兩人一起刪除', all, true)
         ]);
@@ -6893,7 +7009,9 @@
       }
       async function wireExtras() {
         document.getElementById('catEditBtn').addEventListener('click', editCategoryNames);
-        window.addEventListener('online', function () { if (hasSheet()) refreshFromSheet(false); });
+        window.addEventListener('online', function () { autoSync(true); });
+        document.addEventListener('visibilitychange', function () { autoSync(true); });
+        setInterval(function () { autoSync(false); }, 30000);
         document.getElementById('pickerCancelBtn').addEventListener('click', function (e) {
           e.stopPropagation();
           state.batch = [];
@@ -8050,6 +8168,10 @@
         if (ids.length < 2) { alert('請至少勾選 2 筆紀錄才能組成一餐'); return; }
         var items = ids.map(function (id) { return state.logs.find(function (l) { return l.id === id; }); }).filter(Boolean);
         if (items.length < 2) return;
+        if (items.some(function (l) { return (l.person || 'A') !== (items[0].person || 'A'); })) {
+          alert('「組成一餐」只能合併同一個人的紀錄');
+          return;
+        }
 
         var existingGroupIds = [];
         items.forEach(function (l) {
@@ -9230,6 +9352,9 @@
         wkRenderDays(all);
         wkRenderTrend();
         var items = workoutsForCurrentDate();
+        var moveBtn = document.getElementById('wkMoveDayBtn');
+        moveBtn.style.display = items.length && canDualPerson() ? '' : 'none';
+        moveBtn.textContent = '填錯人？這天全部移給 ' + PROFILES[otherProfile()].name;
         if (!items.length) {
           sumEl.innerHTML = '';
           listEl.innerHTML = '<div class="empty wk-span">' + wkFmtDateShort(state.currentDate) + ' 還沒有運動紀錄。<br>按「＋ 新增運動」，或直接複製以前的訓練。</div>';
@@ -9724,6 +9849,8 @@
         document.getElementById('wkSaveBtn').textContent = w ? '儲存修改' : '儲存';
         wkShowNote('', false);
         wkFillInputs();
+        document.getElementById('wkPersonWrap').style.display = canDualPerson() ? '' : 'none';
+        document.getElementById('wkPerson').innerHTML = personSelectOptionsHtml(wkForm.person);
         wkRenderAll();
         document.getElementById('wkMore').open = !!(w && (w.note || Object.keys(w.overrides || {}).length));
         var box = document.getElementById('workoutEditBox');
@@ -9759,6 +9886,7 @@
           w.order = Date.now();
           await addWorkouts([w]);
         }
+        if (w.person !== activeProfile()) wkToast((isEdit ? '已移給 ' : '已記給 ') + PROFILES[w.person].name);
 
         if (keepOpen && !isEdit) {
           // 留在面板繼續輸入：部位、動作、重量、次數、組數、休息都保留，方便接著記同一個動作的變化
@@ -9811,8 +9939,30 @@
         if (o && !Object.keys(o).length) delete wkForm.overrides[k];
       }
 
+      function wkToast(msg) {
+        var el = document.createElement('div');
+        el.className = 'other-notice';
+        el.textContent = msg;
+        document.body.appendChild(el);
+        setTimeout(function () { el.remove(); }, 3000);
+      }
+      // 整天填錯人：目前看的這天、這個身份的運動紀錄全部移給另一人
+      async function wkMoveDay() {
+        var to = otherProfile(), items = workoutsForCurrentDate();
+        if (!items.length || !confirm('把 ' + wkFmtDateShort(state.currentDate) + ' 的 ' + items.length + ' 筆運動紀錄，從 ' +
+          PROFILES[activeProfile()].name + ' 移給 ' + PROFILES[to].name + '？')) return;
+        items.forEach(function (w) { w.person = to; });
+        await persistWorkoutsAndRender();
+        if (hasSheet()) items.forEach(function (w) {
+          sheetPost('updateWorkout', Object.assign({}, w)).catch(function (e) { wkSyncFail(e, '移動運動紀錄'); });
+        });
+        wkToast('已移給 ' + PROFILES[to].name);
+      }
+
       function wireWorkoutForm() {
         var box = document.getElementById('workoutEditBox');
+        document.getElementById('wkPerson').addEventListener('change', function () { if (wkForm) wkForm.person = this.value; });
+        document.getElementById('wkMoveDayBtn').addEventListener('click', wkMoveDay);
 
         box.addEventListener('input', function (e) {
           var t = e.target;
