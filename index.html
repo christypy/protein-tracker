@@ -3164,6 +3164,8 @@
     .wkt-ex{display:flex;width:100%;text-align:left;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius-sm);padding:11px 12px;margin-bottom:8px;color:var(--ink);font:inherit;cursor:pointer}
     .wkt-ex b{display:block;font-size:15px}.wkt-ex small{color:var(--ink-soft);font-size:12px}
     .wkt-ex .go{margin-left:auto;background:var(--protein-dark);color:#fff;border-radius:999px;padding:5px 14px;font-weight:600;font-size:13px;white-space:nowrap}
+    .wkt-ex .wkt-quick{margin-left:auto;flex:none;border:1px solid var(--protein-dark);background:none;color:var(--protein-dark);border-radius:999px;padding:5px 10px;font:inherit;font-weight:600;font-size:13px;white-space:nowrap;cursor:pointer}
+    .wkt-ex .wkt-quick+.go{margin-left:0}
     .wkt-ex.done{opacity:.55}.wkt-ex.done .go{background:var(--protein)}
     .wkt-run{position:fixed;inset:0;z-index:90;background:var(--paper);display:none;flex-direction:column;text-align:center;padding:16px 18px 18px}
     .wkt-run.show{display:flex}
@@ -4919,6 +4921,8 @@
           if (backendHasWorkouts) {
             state.workouts = mergeById(data.workouts, state.workouts, state.deletedWorkoutIds).map(normalizeWorkout);
             await saveLocalWorkouts();
+            var dupIds = await purgeDuplicateWorkouts();
+            pendingWorkouts = pendingWorkouts.filter(function (w) { return dupIds.indexOf(w.id) === -1; });
           }
           await saveLocalFoods();
           await saveLocalLogs();
@@ -5824,15 +5828,15 @@
               '<b>' + (w.weight ? w.weight + 'kg ' : '') + w.reps + '×' + w.sets + '</b></button>';
           }).join('');
         var legend = document.querySelector('#blockGoal .week-dots-legend');
-        return '<div class="board"><aside class="panel"><h4>今日目標</h4>' +
+        return '<div class="board"><aside class="panel"><h4>近 7 天</h4><div class="week-dots-grid">' + weekColsHtml(k) + '</div>' +
+          (legend ? legend.outerHTML : '') +
+          '<h4>今日目標</h4>' +
           '<div class="duo-presets">' + presets + '</div>' +
           '<div class="goal-compact duo-goal">' + buildGoalCompactHtml(t, goals) + '</div>' +
           '<button type="button" class="link" data-act="goals" data-person="' + k + '">調整目標</button></aside>' +
           '<div class="panel"><h4>飲食紀錄　' + logs.length + ' 筆</h4>' +
           (logs.length ? logEntriesHtml(logs) : '<div class="empty">這天還沒有紀錄，按「記一餐」開始。</div>') +
-          '</div><aside class="panel"><h4>近 7 天</h4><div class="week-dots-grid">' + weekColsHtml(k) + '</div>' +
-          (legend ? legend.outerHTML : '') +
-          '<h4>當日運動</h4>' + (workouts || '<p class="hint">還沒有運動紀錄</p>') +
+          '</div><aside class="panel"><h4>當日運動</h4>' + (workouts || '<p class="hint">還沒有運動紀錄</p>') +
           '</aside></div>';
       }
 
@@ -7253,6 +7257,30 @@
         }
       }
 
+      // 10 分鐘內新增的紀錄（同一人、同一天）自動組成一餐。
+      // 新增時間取自 id 裡的時間戳，補記到別天也一樣適用。
+      var AUTO_MEAL_MS = 10 * 60 * 1000;
+      function logCreatedAt(l) { return parseInt(String(l.id).slice(2, -5), 36) || 0; }
+      // 要在 entries 放進 state.logs 之前呼叫
+      function autoGroupMeal(entries) {
+        var first = entries[0], person = first.person || 'A', now = Date.now(), prev = null;
+        state.logs.forEach(function (l) {
+          if ((l.person || 'A') !== person || l.date !== first.date) return;
+          var age = now - logCreatedAt(l);
+          if (age >= 0 && age <= AUTO_MEAL_MS && (!prev || logCreatedAt(l) > logCreatedAt(prev))) prev = l;
+        });
+        if (!prev) return;
+        if (!prev.groupId) {
+          prev.groupId = first.groupId || uid('m');
+          if (hasSheet()) {
+            sheetPost('updateLog', { id: prev.id, groupId: prev.groupId }).catch(function (e) {
+              setSheetStatus('組成一餐同步失敗：' + e.message, 'err');
+            });
+          }
+        }
+        entries.forEach(function (c) { c.groupId = prev.groupId; });
+      }
+
       async function addLog(entry) {
         entry.date = state.currentDate;
         entry.time = nowTime();
@@ -7260,6 +7288,7 @@
         // 就先指定好 entry.person（A 或 B），這裡要保留、不能覆蓋掉。
         if (!entry.person) entry.person = activeProfile();
         entry.id = uid('l');
+        autoGroupMeal([entry]);
         state.logs.push(entry);
         if (entry.person !== activeProfile()) noticeOther(entry.person);
         await persistLogsAndRender();
@@ -8632,8 +8661,9 @@
             return c;
           });
 
+          autoGroupMeal(copies);
           state.logs = state.logs.concat(copies);
-          state.expandedGroups[newGroupId] = true;
+          state.expandedGroups[copies[0].groupId] = true;
           closeMealGroupEdit();
           await persistLogsAndRender();
           if (hasSheet()) {
@@ -8756,6 +8786,7 @@
             copy.cal = Math.round(Number(document.getElementById('leCal').value) || 0);
           }
 
+          autoGroupMeal([copy]);
           state.logs.push(copy);
           clearLogEditForm();
           await persistLogsAndRender();
@@ -9595,11 +9626,61 @@
         }
       }
 
+      // 除了編號、時間、排序以外全部相同＝重複；固定保留最早建立的那筆，各裝置結果才會一致。
+      function wkSignature(w) {
+        var ov = w.overrides || {};
+        var ovs = Object.keys(ov).sort().map(function (k) {
+          var x = ov[k] || {};
+          return [k, x.reps || 0, !!x.failure, x.rest === undefined || x.rest === '' ? null : Number(x.rest)];
+        });
+        return JSON.stringify([w.person || 'A', w.date, w.part, w.name, w.weight, w.weightMode, w.reps, w.sets, w.rest, ovs, w.note]);
+      }
+      // 從清單移除重複項並通知試算表，回傳被刪掉的 id
+      async function purgeDuplicateWorkouts() {
+        var keep = {}, removed = [];
+        state.workouts.forEach(function (w) {
+          var key = wkSignature(w);
+          if (!keep[key] || String(w.id) < String(keep[key].id)) keep[key] = w;
+        });
+        state.workouts = state.workouts.filter(function (w) {
+          var ok = keep[wkSignature(w)] === w;
+          if (!ok) removed.push(w.id);
+          return ok;
+        });
+        if (!removed.length) return removed;
+        await markWorkoutsDeleted(removed);
+        await saveLocalWorkouts();
+        if (hasSheet()) {
+          removed.forEach(function (id) {
+            sheetPost('deleteWorkout', { id: id }).catch(function (e) { wkSyncFail(e, '刪除重複運動紀錄'); });
+          });
+        }
+        wkToast('已自動刪除 ' + removed.length + ' 筆重複的運動紀錄');
+        return removed;
+      }
+      var wkToastTimer = null;
+      function wkToast(text) {
+        var el = document.getElementById('wkToast');
+        if (!el) {
+          el = document.createElement('div');
+          el.id = 'wkToast';
+          el.className = 'other-notice';
+          document.body.appendChild(el);
+        }
+        el.textContent = text;
+        clearTimeout(wkToastTimer);
+        wkToastTimer = setTimeout(function () { el.remove(); }, 4000);
+      }
+      window.wkToast = wkToast;
+      window.wkViewDate = function () { return state.currentDate; };
+
       async function addWorkouts(list) {
         list.forEach(function (w) { normalizeWorkout(w); state.workouts.push(w); });
+        var removed = await purgeDuplicateWorkouts();
         await persistWorkoutsAndRender();
         if (hasSheet()) {
           list.forEach(function (w) {
+            if (removed.indexOf(w.id) !== -1) return;
             sheetPost('addWorkout', Object.assign({}, w)).catch(function (e) { wkSyncFail(e, '新增運動紀錄'); });
           });
         }
@@ -9620,8 +9701,9 @@
         normalizeWorkout(w);
         var idx = state.workouts.findIndex(function (x) { return x.id === w.id; });
         if (idx !== -1) state.workouts[idx] = w; else state.workouts.push(w);
+        var removed = await purgeDuplicateWorkouts();
         await persistWorkoutsAndRender();
-        if (hasSheet()) {
+        if (hasSheet() && removed.indexOf(w.id) === -1) {
           sheetPost('updateWorkout', Object.assign({}, w)).catch(function (e) { wkSyncFail(e, '更新運動紀錄'); });
         }
       }
@@ -10339,6 +10421,9 @@
         wireWorkout();
         wireBoard(); // 要在 wireLogList 之後
 
+        // 有接試算表時，等抓回最新資料後才清重複（避免拿舊資料誤刪）
+        if (!hasSheet()) await purgeDuplicateWorkouts();
+
         renderAll();
 
         if (hasSheet()) {
@@ -10409,6 +10494,7 @@
       <div class="wkt-stage" id="wktStage"><div class="wkt-phase" id="wktPhase"></div><div class="wkt-big" id="wktBig"></div><div class="wkt-hint" id="wktHint"></div></div>
       <div class="wkt-row"><button type="button" class="p" id="wktMain"></button></div>
       <div class="wkt-row"><button type="button" id="wktPause">暫停</button><button type="button" id="wktSkip">跳過</button><button type="button" id="wktEnd">結束</button></div>
+      <div class="wkt-row"><button type="button" id="wktFinish">直接完成（不用跑完）</button></div>
     </div>
   </div>
   <!-- 間歇計時畫面 -->
@@ -10494,7 +10580,7 @@
       renderGo();
       if (tab === "C") { renderC(); return; }
       $("wktList").innerHTML = D[tab].map(function (e, i) {
-        return '<button type="button" class="wkt-ex' + (done[tab + i] ? " done" : "") + '" data-i="' + i + '"><span><b>' + (i + 1) + ". " + e.n + '</b><small>' + nsets(e) + " 組 × " + eff(e).rg + (e.side && !e.fixed ? "（每側）" : "") + '</small></span><span class="go">' + (done[tab + i] ? "已完成" : "開始") + '</span></button>';
+        return '<div class="wkt-ex' + (done[tab + i] ? " done" : "") + '" role="button" tabindex="0" data-i="' + i + '"><span><b>' + (i + 1) + ". " + e.n + '</b><small>' + nsets(e) + " 組 × " + eff(e).rg + (e.side && !e.fixed ? "（每側）" : "") + '</small></span>' + (done[tab + i] ? "" : quickBtn('data-qx="' + i + '"')) + '<span class="go">' + (done[tab + i] ? "已完成" : "開始") + '</span></div>';
       }).join("");
     }
     function nextIn(k) { for (var i = 0; D[k] && i < D[k].length; i++) if (!done[k + i]) return i; return -1; }
@@ -10515,7 +10601,8 @@
     }
     $("wktStart").onclick = function () { var n = nextStep(tab); if (!n) return; tab = n.t; renderList(); start(n.i); };
     $("wktTabs").onclick = function (ev) { var t = ev.target.dataset.t; if (t) { tab = t; renderList(); } };
-    $("wktList").onclick = function (ev) { if (ev.target.tagName === "INPUT" || ev.target.tagName === "SELECT") return; var b = ev.target.closest(".wkt-ex"); if (!b) return; if (b.dataset.iv) openIv(b.dataset.iv); else if (b.dataset.id) startC(b.dataset.id); else start(+b.dataset.i); };
+    $("wktList").onclick = function (ev) { if (ev.target.tagName === "INPUT" || ev.target.tagName === "SELECT") return; var q = ev.target.closest(".wkt-quick"); if (q) { var x = q.dataset; if (x.qx !== undefined) quickEx(+x.qx); else if (x.qi) quickMin(x.qi, IV[x.qi].name, ivN(x.qi) * (IV[x.qi].seg[0][1] + IV[x.qi].seg[1][1])); else { var a = CARDIO.filter(function (c) { return c.id === x.qc; })[0]; quickMin(a.id, a.n, tgt(a) * 60); } return; } var b = ev.target.closest(".wkt-ex"); if (!b) return; if (b.dataset.iv) openIv(b.dataset.iv); else if (b.dataset.id) startC(b.dataset.id); else start(+b.dataset.i); };
+    $("wktList").onkeydown = function (ev) { if ((ev.key === "Enter" || ev.key === " ") && ev.target.classList.contains("wkt-ex")) { ev.preventDefault(); ev.target.click(); } };
     $("wktList").onchange = function (ev) { var k = ev.target.dataset.ivn; if (k) { jset("wktIvN_" + k, +ev.target.value); renderC(); return; } var id = ev.target.dataset.tg; if (id) { var t = jget("wktTgt", {}); t[id] = Math.max(1, Math.min(300, +ev.target.value || 1)); jset("wktTgt", t); renderC(); } };
     $("wktWeek").onclick = function (ev) { var b = ev.target.closest(".wkt-day"); if (b) { selDay = +b.dataset.d; var p = plan(selDay, curWk()); if (p.first) tab = p.first; renderSched(); renderList(); } };
     $("wktWk").onchange = function () { jset("wktWeek", { v: $("wktWk").value, idx: wIdx() }); var p = plan(selDay, curWk()); if (p.first) tab = p.first; renderSched(); renderList(); };
@@ -10533,8 +10620,8 @@
       { id: "jog", n: "慢跑", min: 20, rg: "自訂", d: "配速以能順暢呼吸為準。" }];
     function pad(n) { return n < 10 ? "0" + n : "" + n; }
     function fmt(s) { s = Math.max(0, Math.ceil(s)); return pad(Math.floor(s / 60)) + ":" + pad(s % 60); }
-    function autoLog(name, part, sets, reps, rest, note, overrides) {
-      if (window.wkAutoLog) window.wkAutoLog({ date: today(), name: name, part: part, sets: sets, reps: reps, rest: rest, note: note, overrides: overrides || {} });
+    function autoLog(name, part, sets, reps, rest, note, overrides, date) {
+      if (window.wkAutoLog) window.wkAutoLog({ date: date || today(), name: name, part: part, sets: sets, reps: reps, rest: rest, note: note, overrides: overrides || {} });
     }
     function partOf(n) {
       if (tab === "W") return "暖身";
@@ -10545,15 +10632,41 @@
     function logEx() {
       var by = {};
       R.st.forEach(function (x) { if (x.reps === undefined) return; by[x.set] = Math.min(by[x.set] || x.reps, x.reps); });
-      var list = Object.keys(by).map(function (k) { return by[k]; });
+      logSets(R.e, Object.keys(by).map(function (k) { return by[k]; }), R.c.rest);
+    }
+    function logSets(e, list, rest, date) {
       if (!list.length) return;
-      var e = R.e, reps = e.t ? 1 : e.r, ov = {};
+      var reps = e.t ? 1 : e.r, ov = {};
       if (!e.t) list.forEach(function (n, i) { if (n !== reps) ov[i + 1] = { reps: n }; });
       var note = "訓練計時" + (e.t ? "・每組 " + e.t + " 秒" : "") + (e.side ? "・左右各做" : "");
-      autoLog(e.n, partOf(e.n), list.length, reps, e.rs != null ? e.rs : R.c.rest, note, ov);
+      autoLog(e.n, partOf(e.n), list.length, reps, e.rs != null ? e.rs : rest, note, ov, date);
     }
     /* 有氧：這次做滿 1 分鐘以上才記 */
-    function logMin(name, sec) { if (sec >= 60) autoLog(name, "有氧", 1, 1, 0, "訓練計時・" + Math.round(sec / 60) + " 分鐘"); }
+    function logMin(name, sec, date) { if (sec >= 60) autoLog(name, "有氧", 1, 1, 0, "訓練計時・" + Math.round(sec / 60) + " 分鐘", {}, date); }
+    /* 直接完成：不跑計時，照課表內容記到 App 目前選的那一天 */
+    function viewDate() { return (window.wkViewDate && window.wkViewDate()) || today(); }
+    function askQuick(name, detail) { var d = viewDate(); return confirm("把「" + name + "」" + detail + " 記到 " + (d === today() ? "今天" : d) + "？"); }
+    function saved_(name) { if (window.wkToast) window.wkToast("已記錄：" + name); }
+    function quickEx(i) {
+      var e = eff(D[tab][i]), ns = nsets(e), reps = e.t ? 1 : e.r, d = viewDate(), list = [];
+      if (!askQuick(e.n, ns + " 組 × " + e.rg)) return;
+      for (var s = 0; s < ns; s++) list.push(reps);
+      saved_(e.n);
+      logSets(e, list, C().rest, d);
+      if (d === today()) { done[tab + i] = 1; jset("wktDone2", { date: today(), done: done }); }
+      renderList();
+    }
+    /* 有氧：今天只補還沒做到的分鐘數；別天就記完整目標 */
+    function quickMin(id, name, target) {
+      var d = viewDate(), m = accAll(), isToday = d === today(), sec = isToday && (m[id] || 0) < target ? target - (m[id] || 0) : target;
+      sec = Math.max(60, Math.round(sec));
+      if (!askQuick(name, Math.round(sec / 60) + " 分鐘")) return;
+      saved_(name);
+      logMin(name, sec, d);
+      if (isToday) { m[id] = Math.max(target, m[id] || 0); jset("wktAcc", { date: today(), acc: m }); }
+      renderList();
+    }
+    function quickBtn(attr) { return '<button type="button" class="wkt-quick" ' + attr + '>直接完成</button>'; }
     function logC() { logMin(R.cardio.n, R.acc - R.acc0); R.acc0 = R.acc; }
     function today() { var d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
     function jget(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
@@ -10565,10 +10678,10 @@
       var m = accAll();
       $("wktList").innerHTML = Object.keys(IV).map(function (k) {
         var p = IV[k], n = ivN(k);
-        return '<div class="wkt-ex" role="button" tabindex="0" data-iv="' + k + '"><span><b>' + p.name + '</b><small>' + p.desc + '，<select data-ivn="' + k + '" aria-label="回合數" style="width:auto;display:inline-block;font:inherit;padding:1px 4px;min-height:0;margin:0">' + [3, 4, 5, 6, 7, 8].map(function (x) { return '<option value="' + x + '"' + (x === n ? " selected" : "") + '>' + x + ' 回合</option>'; }).join("") + '</select>（共 ' + n * (p.seg[0][1] + p.seg[1][1]) / 60 + ' 分）' + (m[k] ? '<br>今日已完成 ' + fmt(m[k]) : '') + '</small></span><span class="go">開啟</span></div>';
+        return '<div class="wkt-ex" role="button" tabindex="0" data-iv="' + k + '"><span><b>' + p.name + '</b><small>' + p.desc + '，<select data-ivn="' + k + '" aria-label="回合數" style="width:auto;display:inline-block;font:inherit;padding:1px 4px;min-height:0;margin:0">' + [3, 4, 5, 6, 7, 8].map(function (x) { return '<option value="' + x + '"' + (x === n ? " selected" : "") + '>' + x + ' 回合</option>'; }).join("") + '</select>（共 ' + n * (p.seg[0][1] + p.seg[1][1]) / 60 + ' 分）' + (m[k] ? '<br>今日已完成 ' + fmt(m[k]) : '') + '</small></span>' + quickBtn('data-qi="' + k + '"') + '<span class="go">開啟</span></div>';
       }).join("") + CARDIO.map(function (a) {
         var t = tgt(a) * 60, c = m[a.id] || 0, ok = c >= t;
-        return '<div class="wkt-ex' + (ok ? " done" : "") + '" role="button" tabindex="0" data-id="' + a.id + '"><span><b>' + a.n + '</b><small>目標 <input type="number" min="1" max="300" value="' + tgt(a) + '" data-tg="' + a.id + '"> 分（建議 ' + a.rg + '）<br>今日已累積 ' + fmt(c) + (ok ? "，已達成" : "，還剩 " + fmt(t - c)) + '</small></span><span class="go">' + (ok ? "已達成" : c ? "繼續" : "開始") + '</span></div>';
+        return '<div class="wkt-ex' + (ok ? " done" : "") + '" role="button" tabindex="0" data-id="' + a.id + '"><span><b>' + a.n + '</b><small>目標 <input type="number" min="1" max="300" value="' + tgt(a) + '" data-tg="' + a.id + '"> 分（建議 ' + a.rg + '）<br>今日已累積 ' + fmt(c) + (ok ? "，已達成" : "，還剩 " + fmt(t - c)) + '</small></span>' + (ok ? "" : quickBtn('data-qc="' + a.id + '"')) + '<span class="go">' + (ok ? "已達成" : c ? "繼續" : "開始") + '</span></div>';
       }).join("");
     }
     function startC(id) {
@@ -10592,6 +10705,7 @@
     function drawC() {
       $("wktDemo").hidden = true;
       var a = R.cardio, m = $("wktMain"), rem = R.target - R.acc;
+      $("wktFinish").parentNode.style.display = R.ph === "done" ? "none" : "";
       $("wktRn").textContent = a.n; $("wktRs").textContent = "今日累積 " + fmt(R.acc) + " ／ 目標 " + fmt(R.target);
       $("wktRt").textContent = a.d + "可隨時暫停或結束，下次開始會接續累積。";
       $("wktStage").className = "wkt-stage " + (R.paused ? "rest" : R.ph);
@@ -10735,6 +10849,7 @@
       if (R.cardio) { drawC(); return; }
       $("wktSkip").style.display = R.ph === "done" ? "none" : ""; $("wktSkip").textContent = "跳過"; $("wktEnd").textContent = R.ph === "done" ? "返回清單" : "結束";
       var e = R.e, st = R.st[R.i], m = $("wktMain");
+      $("wktFinish").parentNode.style.display = R.ph === "done" ? "none" : "";
       $("wktRn").textContent = e.n; $("wktRt").textContent = e.d;
       var demo = $("wktDemo"); demo.hidden = !e.v; if (e.v) demo.href = e.v;
       $("wktRs").textContent = R.ph === "done" ? "全部完成" : "第 " + st.set + " / " + R.ns + " 組" + (st.side ? "・" + st.side + (e.t ? "側" : "邊") : "");
@@ -10758,6 +10873,15 @@
     $("wktDemo").onclick = function () { if (R && !R.cardio && R.ph !== "done") { R.paused = true; draw(); } };
     $("wktStage").onclick = function () { if (R && R.ph === "work" && !R.c.auto) bump(1); };
     $("wktMain").onclick = function () { if (!R) return; if (R.cardio) { if (R.ph === "prep") enterWorkC(); else if (R.ph === "work") { R.paused = !R.paused; saveAcc(); drawC(); } else end(); return; } if (R.ph === "prep") enterWork(); else if (R.ph === "rest") enterPrep(); else if (R.ph === "work") finishStep(); else { var nx = nextStep(R.key.charAt(0)); if (nx) { tab = nx.t; renderList(); start(nx.i); } else end(); } };
+    $("wktFinish").onclick = function () {
+      if (!R || R.ph === "done" || !confirm("直接記為完成？剩下的部分不用再跑計時。")) return;
+      if (R.cardio) { R.acc = R.target; R.ph = "done"; saveAcc(); logC(); }
+      else {
+        for (var j = R.i; j < R.st.length; j++) R.st[j].reps = R.e.t ? 1 : R.e.r;
+        R.ph = "done"; done[R.key] = 1; jset("wktDone2", { date: today(), done: done }); logEx();
+      }
+      setEndSnd(); draw();
+    };
     $("wktPause").onclick = function () { if (R) { R.paused = !R.paused; draw(); } };
     $("wktSkip").onclick = function () { if (R && R.cardio) { end(true); return; } if (R && R.ph !== "done") { if (R.ph === "work" || R.ph === "prep") finishStep(true); else enterPrep(); } };
     $("wktEnd").onclick = function () { if (R && R.cardio && R.acc - R.acc0 > 1 && !confirm("不儲存這次的時間？本次 " + fmt(R.acc - R.acc0) + " 會被捨棄。")) return; end(false); };
