@@ -9469,7 +9469,8 @@
         document.querySelector('#jumpWorkoutBtn span').textContent = activeProfile() === 'A' ? '訓練計時' : '新增運動';
         var timerOnly = activeProfile() === 'A';
         document.getElementById('wkCopyOpenBtn').style.display = timerOnly ? 'none' : '';
-        document.getElementById('wkOpenBtn').style.gridColumn = timerOnly ? '1 / -1' : '';
+        // 150 只用下方懸浮的「訓練計時」，整列按鈕收起來
+        document.querySelector('#secWorkout .wk-foot').style.display = timerOnly ? 'none' : '';
         wkRenderDays(all);
         wkRenderTrend();
         var items = workoutsForCurrentDate();
@@ -9478,7 +9479,7 @@
         moveBtn.textContent = '填錯人？這天全部移給 ' + PROFILES[otherProfile()].name;
         if (!items.length) {
           sumEl.innerHTML = '';
-          listEl.innerHTML = '<div class="empty wk-span">' + wkFmtDateShort(state.currentDate) + ' 還沒有運動紀錄。<br>按「＋ 新增運動」' + (activeProfile() === 'A' ? '開始訓練。' : '，或直接複製以前的訓練。') + '</div>';
+          listEl.innerHTML = '<div class="empty wk-span">' + wkFmtDateShort(state.currentDate) + ' 還沒有運動紀錄。<br>' + (activeProfile() === 'A' ? '按下方「訓練計時」開始訓練。' : '按「＋ 新增運動」，或直接複製以前的訓練。') + '</div>';
           return;
         }
         var st = wkStats(items);
