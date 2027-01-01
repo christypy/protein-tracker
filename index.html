@@ -3331,6 +3331,11 @@
     body.goal-modal :is(#presetBar, #remainGrid, .week-dots-inline, #toggleGoals) { display: none; }
     .board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
     #blockLogs .list-toolbar { display: none; }
+    /* 運動紀錄＋趨勢：直接放在主畫面 */
+    #wkPage { margin-top: 12px; }
+    #wkPage #secWorkout { max-width: none; height: auto; max-height: none; min-height: 0; overflow: visible; margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+    #wkPage #secWorkout > .section-body { overflow: visible; }
+    #wkPage #wkOverlayCloseBtn, #wkPage #jumpTimerBtn { display: none; }
     .row-actions { display: flex; gap: 8px; justify-content: flex-end; padding: 6px 0 10px; scroll-margin-bottom: 110px; }
     .row-actions button { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
     .row-actions button.danger { border-color: var(--danger); color: var(--danger); }
@@ -3357,7 +3362,12 @@
       #logsOverlay { display: block; position: fixed; top: 84px; bottom: 16px; left: var(--wide-left); width: var(--group-w); }
       #blockLogs .list-toolbar { margin: 0 292px 8px 0; }
       #logList { flex: 1; min-height: 0; }
-      .board { height: 100%; display: grid; grid-template-columns: 300px minmax(0, 1fr) 280px; grid-template-rows: minmax(0, 1fr); gap: 12px; }
+      .board { height: 100%; display: grid; grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 12px; }
+      #logsOverlay > #blockLogs { position: relative; }
+      #blockLogs > .hero-logs-head, #logList { margin-right: 392px; }
+      #wkPage { position: absolute; top: 0; right: 0; bottom: 0; width: 380px; margin: 0; overflow-y: auto; }
+      #wkPage #secWorkout { min-height: 100%; }
+      #wkPage #wkTrendPane { grid-template-columns: 1fr; }
 
       .food-detail { left: 50%; }
       body .select-bar { bottom: 24px; left: 50%; width: 604px; }
@@ -3706,6 +3716,38 @@
       <p class="select-hint" id="logEditHint" style="display:none;">點選要編輯的紀錄；點「這一餐」整組可一次改整餐的日期／身份，點裡面單一項目則只編輯該項目本身</p>
       <p class="select-hint mode-combine" id="logCombineHint" style="display:none;">勾選至少 2 筆想合併成一餐的紀錄（也可以直接勾選「這一餐」整組，把它跟其他筆再合併在一起）</p>
       <div id="logList"></div>
+    <div class="wk-page" id="wkPage">
+    <div class="section" id="secWorkout" data-tab="log">
+      <div class="wk-top">
+        <div class="wk-title-row">
+          <h2>運動紀錄</h2>
+          <button type="button" class="calendar-close-btn" id="wkOverlayCloseBtn" aria-label="關閉">✕</button>
+        </div>
+        <div class="wk-tabs" id="wkTabs" role="tablist">
+          <button type="button" role="tab" class="active" data-wk-tab="log">紀錄</button>
+          <button type="button" role="tab" data-wk-tab="trend">趨勢</button>
+        </div>
+      </div>
+      <div class="section-body">
+        <div id="wkLogPane">
+          <div class="wk-days">
+            <button type="button" data-wk-shift="-7" aria-label="前一週">‹</button>
+            <div id="wkDays"></div>
+            <button type="button" data-wk-shift="7" aria-label="後一週">›</button>
+          </div>
+          <div class="wk-summary" id="wkSummary"></div>
+          <div class="wk-list" id="wkList"></div>
+          <div class="btn-row" style="justify-content:center;"><button type="button" class="btn btn-ghost" id="wkMoveDayBtn" style="display:none;"></button></div>
+        </div>
+        <div id="wkTrendPane"></div>
+      </div>
+      <div class="wk-foot">
+        <button type="button" class="btn btn-ghost" id="jumpTimerBtn" style="grid-column:1/-1;">訓練計時（完成自動記錄）</button>
+        <button type="button" class="btn btn-ghost" id="wkCopyOpenBtn">複製過去的訓練</button>
+        <button type="button" class="btn btn-primary" id="wkOpenBtn">＋ 新增運動</button>
+      </div>
+    </div>
+    </div>
 
       <!-- 【本次調整】編輯整餐：不再是「這一餐」子項目下方的獨立按鈕，改成整合
            進上面的「編輯」模式——按下「編輯」後點「這一餐」整組標頭就會打開，
@@ -3789,39 +3831,6 @@
     <!-- 3.5 運動紀錄：記錄今天練了什麼（部位、動作、重量、次數、組數、組間休息），
          某一組力竭、休息比較久或次數不同，可以在「逐組調整」裡個別標出來。
          新增／編輯都是固定貼在畫面下方的面板（workoutEditBox），跟飲食的操作方式一致。 -->
-    <div class="logs-overlay" id="workoutOverlay">
-    <div class="section" id="secWorkout" data-tab="log">
-      <div class="wk-top">
-        <div class="wk-title-row">
-          <h2>運動紀錄</h2>
-          <button type="button" class="calendar-close-btn" id="wkOverlayCloseBtn" aria-label="關閉">✕</button>
-        </div>
-        <div class="wk-tabs" id="wkTabs" role="tablist">
-          <button type="button" role="tab" class="active" data-wk-tab="log">紀錄</button>
-          <button type="button" role="tab" data-wk-tab="trend">趨勢</button>
-        </div>
-      </div>
-      <div class="section-body">
-        <div id="wkLogPane">
-          <div class="wk-days">
-            <button type="button" data-wk-shift="-7" aria-label="前一週">‹</button>
-            <div id="wkDays"></div>
-            <button type="button" data-wk-shift="7" aria-label="後一週">›</button>
-          </div>
-          <div class="wk-summary" id="wkSummary"></div>
-          <div class="wk-list" id="wkList"></div>
-          <div class="btn-row" style="justify-content:center;"><button type="button" class="btn btn-ghost" id="wkMoveDayBtn" style="display:none;"></button></div>
-        </div>
-        <div id="wkTrendPane"></div>
-      </div>
-      <div class="wk-foot">
-        <button type="button" class="btn btn-ghost" id="jumpTimerBtn" style="grid-column:1/-1;">訓練計時（完成自動記錄）</button>
-        <button type="button" class="btn btn-ghost" id="wkCopyOpenBtn">複製過去的訓練</button>
-        <button type="button" class="btn btn-primary" id="wkOpenBtn">＋ 新增運動</button>
-      </div>
-    </div>
-    </div>
-
     <!-- 新增／編輯運動 -->
     <div class="food-detail" id="workoutEditBox" style="display:none;">
       <div class="sheet-handle"></div>
@@ -5856,11 +5865,6 @@
         var presets = livePresets(k).map(function (pr) {
           return '<button type="button" class="' + (pr.id === curId ? 'on' : '') + '" data-act="preset" data-person="' + k + '" data-id="' + escapeHtml(pr.id) + '">' + escapeHtml(pr.name) + '</button>';
         }).join('');
-        var workouts = state.workouts.filter(function (w) { return w.date === state.currentDate && (w.person || 'A') === k; }).sort(wkByOrder)
-          .map(function (w) {
-            return '<button type="button" class="duo-wk" data-act="wk-edit" data-person="' + k + '" data-id="' + escapeHtml(w.id) + '"><span>' + escapeHtml(w.name || '未命名') + '</span>' +
-              '<b>' + (w.weight ? w.weight + 'kg ' : '') + w.reps + '×' + w.sets + '</b></button>';
-          }).join('');
         var legend = document.querySelector('#blockGoal .week-dots-legend');
         return '<div class="board"><aside class="panel"><h4>近 7 天</h4><div class="week-dots-grid">' + weekColsHtml(k) + '</div>' +
           (legend ? legend.outerHTML : '') +
@@ -5870,8 +5874,7 @@
           '<button type="button" class="link" data-act="goals" data-person="' + k + '">調整目標</button></aside>' +
           '<div class="panel"><h4>飲食紀錄　' + logs.length + ' 筆</h4>' +
           (logs.length ? logEntriesHtml(logs) : '<div class="empty">這天還沒有紀錄，按「記一餐」開始。</div>') +
-          '</div><aside class="panel"><h4>當日運動</h4>' + (workouts || '<p class="hint">還沒有運動紀錄</p>') +
-          '</aside></div>';
+          '</div></div>';
       }
 
       // 電腦版：按哪一欄的按鈕就是操作誰，不用另外切換身份
@@ -9463,6 +9466,10 @@
         var sumEl = document.getElementById('wkSummary');
         if (!listEl || !sumEl) return;
         var all = wkMine();
+        document.querySelector('#jumpWorkoutBtn span').textContent = activeProfile() === 'A' ? '訓練計時' : '新增運動';
+        var timerOnly = activeProfile() === 'A';
+        document.getElementById('wkCopyOpenBtn').style.display = timerOnly ? 'none' : '';
+        document.getElementById('wkOpenBtn').style.gridColumn = timerOnly ? '1 / -1' : '';
         wkRenderDays(all);
         wkRenderTrend();
         var items = workoutsForCurrentDate();
@@ -9471,7 +9478,7 @@
         moveBtn.textContent = '填錯人？這天全部移給 ' + PROFILES[otherProfile()].name;
         if (!items.length) {
           sumEl.innerHTML = '';
-          listEl.innerHTML = '<div class="empty wk-span">' + wkFmtDateShort(state.currentDate) + ' 還沒有運動紀錄。<br>按「＋ 新增運動」，或直接複製以前的訓練。</div>';
+          listEl.innerHTML = '<div class="empty wk-span">' + wkFmtDateShort(state.currentDate) + ' 還沒有運動紀錄。<br>按「＋ 新增運動」' + (activeProfile() === 'A' ? '開始訓練。' : '，或直接複製以前的訓練。') + '</div>';
           return;
         }
         var st = wkStats(items);
@@ -10391,15 +10398,16 @@
         wireWorkoutTabs();
         document.getElementById('wkOpenBtn').addEventListener('click', function (e) {
           e.stopPropagation();
-          openWorkoutSheet(null);
+          // 150 的運動就是訓練計時裡的項目；177 用新增表單
+          if (activeProfile() === 'A') document.getElementById('jumpTimerBtn').click();
+          else openWorkoutSheet(null);
         });
-        var wkOv = document.getElementById('workoutOverlay');
         var fab = document.getElementById('jumpWorkoutBtn');
-        if (fab && wkOv) fab.addEventListener('click', function () { wkOv.classList.add('open'); });
-        if (wkOv) {
-          document.getElementById('wkOverlayCloseBtn').addEventListener('click', function () { wkOv.classList.remove('open'); });
-          wkOv.addEventListener('click', function (e) { if (e.target === wkOv) wkOv.classList.remove('open'); });
-        }
+        if (fab) fab.addEventListener('click', function (e) {
+          e.stopPropagation();
+          if (activeProfile() === 'A') document.getElementById('jumpTimerBtn').click();
+          else openWorkoutSheet(null);
+        });
         document.getElementById('wkCopyOpenBtn').addEventListener('click', openWorkoutCopySheet);
         document.getElementById('wkCopyCloseBtn').addEventListener('click', closeWorkoutCopySheet);
         document.getElementById('wkCopyList').addEventListener('click', function (e) {
