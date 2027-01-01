@@ -3330,6 +3330,11 @@
     body.goal-modal .goal-close { display: block; margin: 12px 12px 0 auto; }
     body.goal-modal :is(#presetBar, #remainGrid, .week-dots-inline, #toggleGoals) { display: none; }
     .board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    #blockLogs .list-toolbar { display: none; }
+    .row-actions { display: flex; gap: 8px; justify-content: flex-end; padding: 6px 0 10px; scroll-margin-bottom: 110px; }
+    .row-actions button { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .row-actions button.danger { border-color: var(--danger); color: var(--danger); }
+    .meal-head .group-chev { padding: 10px 14px; cursor: pointer; }
     #blockLogs .hero-logs-head { flex-wrap: wrap; }
     @media (max-width: 1219px) { #blockLogs .list-toolbar { margin-right: 44px; } }
 
@@ -5695,6 +5700,35 @@
         return l.sugar !== undefined ? l.sugar : (l.carb || 0);
       }
 
+      // 點一筆紀錄（或「這一餐」標頭）後，緊接在下面的操作鈕。key：紀錄 id 或 g:groupId
+      function rowActionsHtml(key) {
+        if (state.rowActions !== key || activeLogSelection()) return '';
+        return '<div class="row-actions">' +
+          '<button type="button" data-row-act="edit">編輯</button>' +
+          '<button type="button" data-row-act="combine">組成一餐</button>' +
+          '<button type="button" class="danger" data-row-act="delete">刪除</button></div>';
+      }
+      function runRowAction(act) {
+        var key = state.rowActions || '';
+        var groupId = key.indexOf('g:') === 0 ? key.slice(2) : '';
+        var ids = state.logs.filter(function (l) {
+          return groupId ? l.groupId === groupId && l.date === state.currentDate && (l.person || 'A') === activeProfile() : l.id === key;
+        }).map(function (l) { return l.id; });
+        exitAllLogModes();
+        state.rowActions = null;
+        if (act === 'edit') {
+          if (groupId) openMealGroupEdit(groupId);
+          else { var log = state.logs.find(function (l) { return l.id === key; }); if (log) loadLogIntoForm(log); }
+        } else if (act === 'combine') {
+          state.logCombineMode = true;
+          state.logCombineSelected = ids;
+        } else {
+          state.logDeleteMode = true;
+          state.logDeleteSelected = ids;
+        }
+        renderLogList();
+      }
+
       // 單一筆紀錄的列（一般紀錄、以及「這一餐」展開後的子項目都共用這個函式畫出來）
       function renderLogRow(l, extraClass) {
         var sub = l.type === 'manual' ? '手動輸入' : (l.grams ? (l.grams + (l.unit || 'g')) : '');
@@ -5724,7 +5758,7 @@
         return '<div class="log-swipe" data-swipe-id="' + escapeHtml(l.id) + '">' +
           '<div class="log-swipe-action" data-swipe-delete="' + escapeHtml(l.id) + '">刪除</div>' +
           rowHtml +
-          '</div>';
+          '</div>' + rowActionsHtml(l.id);
       }
 
       // 一整餐（同一個 groupId 的多筆紀錄）：顯示加總的熱量/P/F/S，
@@ -5779,7 +5813,7 @@
             '</div>'
           : '';
 
-        return '<div class="log-group' + (expanded ? ' expanded' : '') + '" data-group-id="' + escapeHtml(groupId) + '">' + head + subList + '</div>';
+        return '<div class="log-group' + (expanded ? ' expanded' : '') + '" data-group-id="' + escapeHtml(groupId) + '">' + head + rowActionsHtml('g:' + groupId) + subList + '</div>';
       }
 
 
@@ -7257,9 +7291,9 @@
         }
       }
 
-      // 10 分鐘內新增的紀錄（同一人、同一天）自動組成一餐。
+      // 2 分鐘內新增的紀錄（同一人、同一天）自動組成一餐。
       // 新增時間取自 id 裡的時間戳，補記到別天也一樣適用。
-      var AUTO_MEAL_MS = 10 * 60 * 1000;
+      var AUTO_MEAL_MS = 2 * 60 * 1000;
       function logCreatedAt(l) { return parseInt(String(l.id).slice(2, -5), 36) || 0; }
       // 要在 entries 放進 state.logs 之前呼叫
       function autoGroupMeal(entries) {
@@ -8382,6 +8416,12 @@
         return false;
       }
 
+      // 操作鈕如果被畫面下方的功能列蓋住，就捲上來
+      function revealRowActions() {
+        var el = document.querySelector('#logList .row-actions');
+        if (el) el.scrollIntoView({ block: 'nearest' });
+      }
+
       function wireLogList() {
         var listEl = document.getElementById('logList');
         wireLogSwipe(listEl);
@@ -8395,6 +8435,9 @@
 
           var tplBtn = e.target.closest('[data-save-tpl]');
           if (tplBtn) { saveMealAsTemplate(tplBtn.getAttribute('data-save-tpl')); return; }
+
+          var actBtn = e.target.closest('[data-row-act]');
+          if (actBtn) { runRowAction(actBtn.getAttribute('data-row-act')); return; }
 
           var row = e.target.closest('.log-item');
           if (!row) return;
@@ -8426,15 +8469,13 @@
               } else {
                 subIds.forEach(function (sid) { if (selection.indexOf(sid) === -1) selection.push(sid); });
               }
-            } else if (state.logEditMode) {
-              state.logEditMode = false;
-              openMealGroupEdit(groupId);
-              renderLogList();
-              return;
-            } else {
+            } else if (e.target.closest('.group-chev')) {
               state.expandedGroups[groupId] = !isGroupExpanded(groupId);
+            } else {
+              state.rowActions = state.rowActions === 'g:' + groupId ? null : 'g:' + groupId;
             }
             renderLogList();
+            revealRowActions();
             return;
           }
 
@@ -8447,18 +8488,10 @@
             renderLogList();
             return;
           }
-          if (state.logEditMode) {
-            var log = state.logs.find(function (l) { return l.id === id; });
-            if (log) {
-              loadLogIntoForm(log);
-              state.logEditMode = false;
-              renderLogList();
-            }
-            return;
-          }
-
-          // 一般瀏覽模式：兩下快速點擊同一筆＝直接開啟編輯。
-          handleLogDoubleTap(id);
+          // 一般瀏覽模式：點一下在這筆下面顯示操作鈕，再點一下收起
+          state.rowActions = state.rowActions === id ? null : id;
+          renderLogList();
+          revealRowActions();
         });
 
         document.getElementById('logEditToggle').addEventListener('click', function () {
