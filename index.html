@@ -9626,21 +9626,23 @@
         }
       }
 
-      // 除了編號、時間、排序以外全部相同＝重複；固定保留最早建立的那筆，各裝置結果才會一致。
+      // 同一人、同一天、動作名稱＋次數＋組數相同＝重複。
+      // 有氧一律是 1 組 1 下、時間寫在備註，所以有氧另外要備註相同才算。
       function wkSignature(w) {
-        var ov = w.overrides || {};
-        var ovs = Object.keys(ov).sort().map(function (k) {
-          var x = ov[k] || {};
-          return [k, x.reps || 0, !!x.failure, x.rest === undefined || x.rest === '' ? null : Number(x.rest)];
-        });
-        return JSON.stringify([w.person || 'A', w.date, w.part, w.name, w.weight, w.weightMode, w.reps, w.sets, w.rest, ovs, w.note]);
+        return JSON.stringify([w.person || 'A', w.date, String(w.name).trim(), w.reps, w.sets, w.part === '有氧' ? w.note : '']);
+      }
+      // 保留順序：標「每手」的重量 > 有填重量 > 有備註；都一樣就留最早建立的（各裝置結果一致）
+      function wkBetter(a, b) {
+        var score = function (w) { return (w.weight && w.weightMode === 'perHand' ? 4 : 0) + (w.weight ? 2 : 0) + (w.note ? 1 : 0); };
+        var d = score(a) - score(b);
+        return d ? d > 0 : String(a.id) < String(b.id);
       }
       // 從清單移除重複項並通知試算表，回傳被刪掉的 id
       async function purgeDuplicateWorkouts() {
         var keep = {}, removed = [];
         state.workouts.forEach(function (w) {
           var key = wkSignature(w);
-          if (!keep[key] || String(w.id) < String(keep[key].id)) keep[key] = w;
+          if (!keep[key] || wkBetter(w, keep[key])) keep[key] = w;
         });
         state.workouts = state.workouts.filter(function (w) {
           var ok = keep[wkSignature(w)] === w;
