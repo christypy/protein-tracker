@@ -3493,6 +3493,101 @@
       .ns-ring b { font-size: 34px; }
       .ns-macros { gap: 12px; }
     }
+    /* ---- 手機、平板：跟電腦版同一張卡，一次一個人 ---- */
+    @media (max-width: 1219px) {
+      .duo-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+      .duo-head b { font-size: 20px; margin-right: auto; }
+      .duo-head button { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+      .duo-head button.primary { background: var(--protein-dark); border-color: var(--protein-dark); color: #fff; }
+      .duo .duo-head { flex-wrap: wrap; gap: 6px; margin: 0; }
+      .duo .duo-head b { font-size: 24px; letter-spacing: .02em; }
+      .duo .duo-head button:not(.preset-switch) { min-height: 32px; font-weight: 600; }
+      .duo .duo-head .preset-switch { min-height: 0; padding: 3px; font-size: 13px; font-weight: 600; margin-right: 4px; }
+      .duo .preset-switch .lbl { padding: 4px 14px; }
+      .duo-more { position: relative; }
+      .duo-more summary { list-style: none; width: 34px; height: 32px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; font-weight: 700; }
+      .duo-more summary::-webkit-details-marker { display: none; }
+      .duo-more > div { position: absolute; right: 0; top: 38px; z-index: 5; min-width: 150px; padding: 6px; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 6px 24px rgba(43, 38, 33, .18); }
+      .duo .duo-more > div button { border: 0; border-radius: 10px; text-align: left; }
+      .duo-tpl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+      .duo-tpl > span { font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+      .duo-tpl > small { font-size: 12px; color: var(--ink-soft); }
+      .duo-tpl button { min-height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--protein-tint); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+      .duo-tpl button.mode { background: none; color: var(--protein-dark); text-decoration: underline; font-weight: 500; }
+      .duo-tpl button.del { margin-left: -4px; padding: 0 9px; background: #F9E0DC; color: var(--danger); }
+      .duo .duo-presets { flex-wrap: nowrap; }
+      .duo .duo-presets button { padding: 4px 12px; }
+
+      .ns { flex: 1; min-height: 0; display: flex; align-items: center; gap: 40px; cursor: pointer; }
+      .ns-ring { position: relative; flex: none; width: 200px; height: 200px; }
+      .ns-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+      .ns-ring circle { fill: none; stroke: #EDEECF; stroke-width: 11; }
+      .ns-ring circle.val { stroke: var(--protein); stroke-linecap: round; }
+      .ns-ring em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+      .ns-ring b i { font-style: normal; font-size: .45em; margin-left: 1px; }
+      .ns-ring.over circle.val { stroke: var(--danger); }
+      .ns-ring > div { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+      .ns-ring b { font-family: var(--font-num); font-size: 42px; line-height: 1; }
+      .ns-ring small { font-size: 11.5px; color: var(--ink-soft); }
+      .ns-pill { font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: var(--protein-tint); color: var(--protein-dark); white-space: nowrap; }
+      .over > .ns-pill, .over > div > .ns-pill { background: #F9E0DC; color: var(--danger); }
+      .ok > .ns-pill, .ok > div > .ns-pill { background: #EDEECF; color: #626024; }
+      .ns-macros { flex: 1; min-width: 0; display: grid; gap: 20px; }
+      .ns-macro { display: grid; grid-template-columns: 56px 1fr auto; align-items: baseline; gap: 6px 10px; }
+      .ns-label { font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+      .ns-val { font-size: 13px; color: var(--ink-soft); white-space: nowrap; }
+      .ns-val b { font-family: var(--font-num); font-size: 26px; color: var(--ink); margin-right: 1px; }
+      .ns-val small { font-size: 12px; margin-left: 4px; }
+      .ns-bar { grid-column: 1 / -1; position: relative; height: 10px; border-radius: 5px; background: #F3EAD6; overflow: hidden; }
+      .ns-bar i { display: block; height: 100%; border-radius: 5px; background: var(--protein); }
+      .ns-bar u { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(68, 48, 33, .4); }
+      .ns-macro.cal .ns-bar i { background: var(--cal); }
+      .ns-macro.fat .ns-bar i { background: var(--fat); }
+      .ns-macro.sug .ns-bar i { background: var(--carb); }
+      .ns-macro.over .ns-bar i { background: var(--danger); }
+      .ns-macro.over .ns-val b { color: var(--danger); }
+      @container (max-width: 520px) {
+        .ns { gap: 18px; }
+        .ns-ring { width: 150px; height: 150px; }
+        .ns-ring b { font-size: 30px; }
+        .ns-ring small { font-size: 10px; }
+        .ns-macros { gap: 12px; }
+        .ns-macro { grid-template-columns: 44px 1fr auto; gap: 4px 6px; }
+        .ns-val b { font-size: 20px; }
+        .ns-val small { display: none; }
+      }
+
+      .duo-week { flex: none; }
+      .duo-week .week-dots-grid { padding: 0; background: none; border: 0; }
+
+
+      .duo.solo > .board { display: flex; flex-direction: column; gap: 12px; }
+      .duo.solo .board > .panel { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 16px; }
+      .duo.solo .board > aside { overflow: visible; }
+      .duo.solo .duo-head { flex-wrap: nowrap; }
+      .duo.solo .duo-head button.primary { display: none; } /* 下方已有「記一餐」 */
+      .duo.solo .duo-more summary { width: 44px; height: 40px; }
+      .duo.solo .duo-more > div button { min-height: 44px; }
+      .duo.solo .preset-switch .lbl { padding: 8px 14px; font-size: 14px; }
+      .duo.solo .duo-tpl { margin-top: 12px; }
+      .duo.solo .duo-tpl button { min-height: 40px; font-size: 14px; }
+      .duo.solo .duo-tpl > span { font-size: 14px; }
+      .duo.solo .ns { flex: none; flex-direction: column; align-items: stretch; gap: 18px; margin-top: 16px; }
+      .duo.solo .ns-ring { align-self: center; width: 188px; height: 188px; }
+      .duo.solo .ns-ring em, .duo.solo .ns-ring small { font-size: 14px; }
+      .duo.solo .ns-ring b { font-size: 44px; }
+      .duo.solo .ns-macros { flex: none; gap: 16px; }
+      .duo.solo .ns-macro { grid-template-columns: 40px 1fr auto; }
+      .duo.solo .ns-label, .duo.solo .ns-val { font-size: 15px; }
+      .duo.solo .ns-val b { font-size: 24px; }
+      .duo.solo .ns-val small { display: inline; font-size: 13px; }
+      .duo.solo .ns-pill { font-size: 13px; }
+      .duo.solo .duo-week { margin-top: 18px; width: 100%; }
+      .duo.solo .panel h4 { font-size: 15px; margin: 0 0 8px; }
+      #profileFloatCol { position: static; display: flex; flex-direction: row; gap: 4px; width: auto; margin-top: 8px; padding: 4px; background: #F0EADD; border-radius: 14px; transform: none; }
+      #profileFloatCol .profile-tab { flex: 1; width: auto; height: 40px; border: 0; border-radius: 10px; box-shadow: none; font-size: 16px; }
+    }
+
     /* ---- 外觀整理：按鈕、分頁、模板 ---- */
     button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--protein-dark); outline-offset: 2px; }
     .btn { min-height: 44px; border-radius: 12px; font-size: 14px; transition: background-color .15s, opacity .15s, transform .08s; }
@@ -6081,17 +6176,9 @@
         var presets = livePresets(k).map(function (pr) {
           return '<button type="button" class="' + (pr.id === curId ? 'on' : '') + '" data-act="preset" data-person="' + k + '" data-id="' + escapeHtml(pr.id) + '">' + escapeHtml(pr.name) + '</button>';
         }).join('');
-        var legend = document.querySelector('#blockGoal .week-dots-legend');
-        var dual = isDualView();
-        var week = '<h4>近 7 天</h4><div class="week-dots-grid">' + weekColsHtml(k) + '</div>' + (legend ? legend.outerHTML : '');
-        var goalHtml = '<h4>今日目標</h4>' +
-          '<div class="duo-presets">' + presets + '</div>' +
-          '<div class="goal-compact duo-goal">' + buildGoalCompactHtml(t, goals) + '</div>' +
-          '<button type="button" class="link" data-act="goals" data-person="' + k + '">調整目標</button>';
         var logsPanel = '<div class="panel"><h4>飲食紀錄　' + logs.length + ' 筆</h4>' +
           (logs.length ? logEntriesHtml(logs) : '<div class="empty">這天還沒有紀錄，按「記一餐」開始。</div>') +
           '</div>';
-        if (!dual) return '<div class="board"><aside class="panel">' + week + goalHtml + '</aside>' + logsPanel + '</div>';
         var head = '<div class="duo-head"><b>' + escapeHtml(PROFILES[k].name) + '</b>' +
           duoSwitchHtml(k, curId) +
           '<details class="duo-more"><summary aria-label="更多">⋯</summary><div>' +
@@ -6193,7 +6280,7 @@
         var tops = Array.prototype.map.call(el.querySelectorAll('.duo .panel'), function (c) { return c.scrollTop; });
         el.innerHTML = isDualView()
           ? '<div class="duo">' + PROFILE_ORDER.map(renderPersonColumn).join('') + '</div>'
-          : renderPersonColumn(activeProfile());
+          : '<div class="duo solo">' + renderPersonColumn(activeProfile()) + '</div>';
         Array.prototype.forEach.call(el.querySelectorAll('.duo .panel'), function (c, i) { c.scrollTop = tops[i] || 0; });
 
         // checkbox 的「部分選取」樣式（indeterminate）沒辦法用 HTML 屬性表示，要用 JS 補上。
@@ -7258,7 +7345,7 @@
         else if (tplListFor(activeProfile(), true).length) el.innerHTML = '<button type="button" class="tpl-edit">' + (editing ? '完成' : '編輯') + '</button>';
         else el.classList.remove('editing');
         el.insertAdjacentHTML('beforeend', '<button type="button" class="tpl-new">新增模板</button>');
-        if (isDualView()) renderLogList();
+        renderLogList();
       }
       async function loadTemplates() {
         if (state.templates) return;
