@@ -3218,6 +3218,11 @@
     .tpl-chip button{border:0;background:none;font:inherit;font-size:13px;font-weight:700;color:var(--ink);padding:6px 4px 6px 12px;cursor:pointer}
     .tpl-chip .tpl-del{font-size:11px;font-weight:400;opacity:.4;padding:6px 10px 6px 6px}
     .other-notice{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:190;border:0;border-radius:999px;background:var(--ink);color:var(--card);padding:12px 18px;font:inherit;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}
+    .tpl-add{display:flex;gap:6px;margin:10px 0}
+    .tpl-add input{min-width:0;min-height:40px;font:inherit;padding:4px 8px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
+    #tplFood{flex:1}
+    #tplGrams{width:72px}
+    .tpl-new{border:1px dashed var(--line);border-radius:999px;background:none;color:var(--ink);font:inherit;font-size:13px;min-height:40px;padding:0 14px;cursor:pointer}
     .sort-row{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}
     .sort-row span{flex:1;font-size:14px}
     .sort-row button{width:40px;height:40px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--ink);cursor:pointer}
@@ -6018,17 +6023,17 @@
       // 模板直接列在卡片上：點一下帶入這個人的一餐；按「編輯」後點名稱改內容
       var duoTplEditing = false;
       function duoTemplatesHtml(k) {
-        var list = (state.templates || []).filter(function (t) { return !t.deleted; });
+        var list = tplListFor(k, duoTplEditing);
+        var hasAny = tplListFor(k, true).length;
         var act = function (a, t, label, cls) {
           return '<button type="button" class="' + (cls || '') + '" data-act="' + a + '" data-person="' + k + '" data-id="' + escapeHtml(t) + '">' + label + '</button>';
         };
         return '<div class="duo-tpl' + (duoTplEditing ? ' editing' : '') + '"><span>模板</span>' +
-          (list.length
-            ? list.map(function (t) {
-                return act(duoTplEditing ? 'tpl-open' : 'tpl', t.id, (duoTplEditing ? '✎ ' : '＋ ') + escapeHtml(t.name)) +
+          list.map(function (t) {
+                return act(duoTplEditing ? 'tpl-open' : 'tpl', t.id, (duoTplEditing ? '✎ ' : '＋ ') + escapeHtml(t.name) + (tplOwner(t.name) ? '' : '（未分配）')) +
                   (duoTplEditing ? act('tpl-del', t.id, '✕', 'del') : '');
-              }).join('') + act('tpl-mode', '', duoTplEditing ? '完成' : '編輯', 'mode')
-            : '<small>展開紀錄裡的「這一餐」按「存成模板」，就會出現在這裡</small>') +
+              }).join('') + act('tpl-new', '', '＋ 新模板', 'mode') +
+          (hasAny || duoTplEditing ? act('tpl-mode', '', duoTplEditing ? '完成' : '編輯', 'mode') : '') +
           '</div>';
       }
 
@@ -6082,10 +6087,11 @@
       async function runColumnAction(btn) {
         var act = btn.getAttribute('data-act'), id = btn.getAttribute('data-id');
         if (act === 'tpl-mode') { duoTplEditing = !duoTplEditing; renderLogList(); return; }
+        if (act === 'tpl-new') { await editTemplate(null, btn.getAttribute('data-person')); return; }
         if (act === 'tpl-open' || act === 'tpl-del') {
           var tpl = state.templates.find(function (x) { return x.id === id; });
           if (!tpl) return;
-          if (act === 'tpl-open') await sortTemplateItems(tpl);
+          if (act === 'tpl-open') await editTemplate(tpl);
           else if (confirm('刪除模板「' + tpl.name + '」？')) await removeTemplate(tpl);
           return;
         }
@@ -7212,12 +7218,15 @@
       function renderTemplates() {
         var el = document.getElementById('tplBar');
         if (!el) return;
-        el.innerHTML = (state.templates || []).filter(function (t) { return !t.deleted; }).map(function (t) {
+        var editing = el.classList.contains('editing');
+        el.innerHTML = tplListFor(activeProfile(), editing).map(function (t) {
           return '<span class="tpl-chip"><button type="button" data-tpl="' + t.id + '">' + escapeHtml(t.name) + '</button>' +
             '<button type="button" class="tpl-del" data-tpl-del="' + t.id + '" aria-label="刪除模板">✕</button></span>';
         }).join('');
-        if (el.innerHTML) el.insertAdjacentHTML('beforeend', '<button type="button" class="tpl-edit">' + (el.classList.contains('editing') ? '完成' : '編輯') + '</button>' + (el.classList.contains('editing') ? '<span class="hint" style="flex-basis:100%;margin:0">點模板名稱可調整食材順序</span>' : ''));
+        if (el.innerHTML) el.insertAdjacentHTML('beforeend', '<button type="button" class="tpl-edit">' + (el.classList.contains('editing') ? '完成' : '編輯') + '</button>' + (el.classList.contains('editing') ? '<span class="hint" style="flex-basis:100%;margin:0">點模板名稱可改名與調整食材</span>' : ''));
+        else if (tplListFor(activeProfile(), true).length) el.innerHTML = '<button type="button" class="tpl-edit">' + (editing ? '完成' : '編輯') + '</button>';
         else el.classList.remove('editing');
+        el.insertAdjacentHTML('beforeend', '<button type="button" class="tpl-new">＋ 新模板</button>');
         if (isDualView()) renderLogList();
       }
       async function loadTemplates() {
@@ -7250,41 +7259,94 @@
         renderTemplates();
         for (var i = 0; i < push.length; i++) await pushTemplate(push[i]);
       }
-      // 編輯模式點模板名稱：改克數、移除品項、↑↓ 調整順序
-      async function sortTemplateItems(t) {
-        var items = t.items.map(function (it) { return Object.assign({}, it); });
+      // 模板名稱開頭決定給誰用：p＝150（A）、y＝177（B），其他兩人共用（不分大小寫）
+      function tplOwner(name) {
+        var c = String(name || '').trim().charAt(0).toLowerCase();
+        return c === 'p' ? 'A' : c === 'y' ? 'B' : null;
+      }
+      function tplListFor(k, withUnassigned) {
+        return (state.templates || []).filter(function (t) {
+          var o = tplOwner(t.name);
+          return !t.deleted && (o === k || (withUnassigned && !o));
+        });
+      }
+      function tplPrefix(k) { return k === 'A' ? 'p ' : k === 'B' ? 'y ' : ''; }
+
+      // 新增（t 為 null）或編輯模板：名稱、食材、克數、順序
+      async function editTemplate(t, person) {
+        var name = t ? t.name : tplPrefix(person);
+        var items = t ? t.items.map(function (it) { return Object.assign({}, it); }) : [];
+        var foodBy = function (key, v) { return state.foods.find(function (x) { return x[key] === v; }); };
         function rows() {
           return items.map(function (it, i) {
-            var f = state.foods.find(function (x) { return x.id === it.foodId; });
+            var f = foodBy('id', it.foodId);
             return '<div class="sort-row"><span>' + escapeHtml(f ? f.name : '（食材已刪除）') + '</span>' +
               '<input type="number" min="0" step="any" value="' + it.grams + '" data-grams="' + i + '" aria-label="克數" style="width:76px">g' +
               '<button type="button" data-move="-1" data-at="' + i + '" aria-label="上移"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
               '<button type="button" data-move="1" data-at="' + i + '" aria-label="下移"' + (i === items.length - 1 ? ' disabled' : '') + '>↓</button>' +
-              '<button type="button" data-drop="' + i + '" aria-label="移除"' + (items.length === 1 ? ' disabled' : '') + '>✕</button></div>';
-          }).join('');
+              '<button type="button" data-drop="' + i + '" aria-label="移除">✕</button></div>';
+          }).join('') || '<p class="hint">還沒有食材，從下面加入。</p>';
         }
-        var done = popup('編輯模板「' + t.name + '」', '<div id="sortList">' + rows() + '</div>',
-          [{ label: '儲存', primary: true, get: function () { return items.filter(function (it) { return Number(it.grams) > 0; }); } }]);
-        var list = document.getElementById('sortList');
-        list.addEventListener('input', function (e) {
-          var i = e.target.getAttribute('data-grams');
-          if (i !== null) items[Number(i)].grams = Number(e.target.value) || 0;
-        });
-        list.addEventListener('click', function (e) {
-          var drop = e.target.closest('[data-drop]');
-          if (drop) { items.splice(Number(drop.getAttribute('data-drop')), 1); list.innerHTML = rows(); return; }
-          var btn = e.target.closest('[data-move]');
-          if (!btn) return;
-          var i = Number(btn.getAttribute('data-at')), j = i + Number(btn.getAttribute('data-move'));
-          var tmp = items[i]; items[i] = items[j]; items[j] = tmp;
-          list.innerHTML = rows();
-        });
-        var result = await done;
-        if (!result || !result.length) return;
+        while (true) {
+          var done = popup(t ? '編輯模板' : '新增模板',
+            '<div class="field"><label>名稱（p 開頭＝150，y 開頭＝177）</label><input type="text" id="tplName" maxlength="30" value="' + escapeHtml(name) + '"></div>' +
+            '<div id="sortList" style="max-height:36vh;overflow-y:auto;">' + rows() + '</div>' +
+            '<div class="tpl-add"><input type="text" id="tplFood" list="tplFoods" placeholder="搜尋食材" aria-label="食材">' +
+            '<datalist id="tplFoods">' + state.foods.map(function (f) { return '<option value="' + escapeHtml(f.name) + '">'; }).join('') + '</datalist>' +
+            '<input type="number" id="tplGrams" min="0" step="any" placeholder="g" aria-label="克數">' +
+            '<button type="button" class="btn btn-ghost" id="tplAdd">加入</button></div>',
+            [{ label: '儲存', primary: true, get: function (ov) {
+              addPicked(); // 選好了但忘了按「加入」也算
+              return { name: ov.querySelector('#tplName').value.trim() };
+            } }]);
+          var list = document.getElementById('sortList');
+          var foodEl = document.getElementById('tplFood'), gramsEl = document.getElementById('tplGrams');
+          var addPicked = function () {
+            var f = foodBy('name', foodEl.value.trim()), g = Number(gramsEl.value);
+            if (!f || !(g > 0)) return false;
+            items.push({ foodId: f.id, grams: g });
+            foodEl.value = ''; gramsEl.value = '';
+            list.innerHTML = rows();
+            return true;
+          };
+          foodEl.addEventListener('input', function () {
+            var f = foodBy('name', foodEl.value.trim());
+            if (f) gramsEl.value = f.base || f.baseGrams || 100;
+          });
+          document.getElementById('tplAdd').addEventListener('click', function () {
+            if (!addPicked()) alert('請從清單選一項食材，並填克數');
+          });
+          list.addEventListener('input', function (e) {
+            var i = e.target.getAttribute('data-grams');
+            if (i !== null) items[Number(i)].grams = Number(e.target.value) || 0;
+          });
+          list.addEventListener('click', function (e) {
+            var drop = e.target.closest('[data-drop]');
+            if (drop) { items.splice(Number(drop.getAttribute('data-drop')), 1); list.innerHTML = rows(); return; }
+            var btn = e.target.closest('[data-move]');
+            if (!btn) return;
+            var i = Number(btn.getAttribute('data-at')), j = i + Number(btn.getAttribute('data-move'));
+            var tmp = items[i]; items[i] = items[j]; items[j] = tmp;
+            list.innerHTML = rows();
+          });
+          var result = await done;
+          if (!result) return;
+          name = result.name;
+          if (!t && name && !tplOwner(name)) name = tplPrefix(person) + name;
+          var kept = items.filter(function (it) { return Number(it.grams) > 0; });
+          var bare = !name || /^[py]$/i.test(name);
+          var dup = state.templates.some(function (x) { return !x.deleted && x.name === name && (!t || x.id !== t.id); });
+          if (bare) alert('請填模板名稱');
+          else if (dup) alert('已經有叫「' + name + '」的模板了');
+          else if (!kept.length) alert('模板至少要有一項食材');
+          else break;
+        }
         // 等待期間可能同步過，重新找一次目前的模板
-        var cur = state.templates.find(function (x) { return x.id === t.id; });
-        if (!cur || cur.deleted) return;
-        cur.items = result;
+        var cur = t ? state.templates.find(function (x) { return x.id === t.id; }) : null;
+        if (t && (!cur || cur.deleted)) return;
+        if (!cur) { cur = { id: uid('t') }; state.templates.push(cur); }
+        cur.name = name;
+        cur.items = kept;
         cur.updatedAt = Date.now();
         await saveTemplates();
         renderTemplates();
@@ -7302,8 +7364,9 @@
         var items = logs.filter(function (l) { return l.foodId && Number(l.grams) > 0; })
           .map(function (l) { return { foodId: l.foodId, grams: Number(l.grams) }; });
         if (!items.length) { alert('這一餐沒有食材庫的品項，無法存成模板'); return; }
-        var name = (prompt('模板名稱', '早餐') || '').trim();
+        var name = (prompt('模板名稱（p 開頭＝150，y 開頭＝177）', tplPrefix((logs[0] && logs[0].person) || 'A') + '早餐') || '').trim();
         if (!name) return;
+        if (!tplOwner(name)) name = tplPrefix((logs[0] && logs[0].person) || 'A') + name;
         var same = state.templates.find(function (t) { return !t.deleted && t.name === name; });
         if (same && !confirm('已有「' + name + '」，要用這一餐覆蓋嗎？')) return;
         var tpl = { id: same ? same.id : uid('t'), name: name, items: items, updatedAt: Date.now() };
@@ -7386,6 +7449,7 @@
         });
         document.getElementById('tplBar').addEventListener('click', async function (e) {
           if (e.target.closest('.tpl-edit')) { this.classList.toggle('editing'); renderTemplates(); return; }
+          if (e.target.closest('.tpl-new')) { editTemplate(null, activeProfile()); return; }
           var del = e.target.closest('[data-tpl-del]');
           var use = e.target.closest('[data-tpl]');
           var id = del ? del.getAttribute('data-tpl-del') : use && use.getAttribute('data-tpl');
@@ -7396,7 +7460,7 @@
             await removeTemplate(t);
             return;
           }
-          if (this.classList.contains('editing')) { sortTemplateItems(t); return; }
+          if (this.classList.contains('editing')) { editTemplate(t); return; }
           if (state.batch.length && !confirm('目前已選的食材會換成模板內容，繼續嗎？')) return;
           state.batch = [];
           t.items.forEach(function (it) {
@@ -8365,6 +8429,7 @@
         document.getElementById('addOverlay').classList.add('open');
         document.body.classList.add('add-open');
         setAddTab(document.getElementById('secAdd').getAttribute('data-tab') || 'pick');
+        if (state.templates) renderTemplates(); // 換人後模板要跟著換
       }
 
       function closeAddMeal() {
