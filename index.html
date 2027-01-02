@@ -3384,6 +3384,98 @@
       .wk-person + .wk-person { margin-top: 12px; padding-top: 14px; border-top: 2px solid var(--line); }
       .wk-person .duo-head { flex-wrap: wrap; }
       .wk-person .wk-summary { margin-bottom: 10px; }
+
+      html, body { overflow: hidden; }
+      .topbar { padding-right: calc(var(--wide-left) + 272px); }
+      .dock { width: 260px; grid-template-columns: repeat(2, 1fr); }
+      #jumpAddMealBtn, #jumpSnackBtn { display: none; }
+
+      /* 運動紀錄預設收合 */
+      #blockLogs > .hero-logs-head, #logList { margin-right: 0; }
+      #wkPage { display: none; scrollbar-width: none; }
+      body.wk-open #wkPage { display: block; }
+      body.wk-open #blockLogs > .hero-logs-head, body.wk-open #logList { margin-right: 392px; }
+
+      /* 每人一張卡：左邊營養（主角），右邊精簡紀錄 */
+      .duo { gap: 14px; }
+      .duo > .board { display: grid; grid-template-columns: minmax(0, 1fr) 440px; grid-template-rows: minmax(0, 1fr); gap: 0;
+        background: var(--card); border-radius: 24px; box-shadow: 0 2px 14px rgba(110, 76, 35, .09); overflow: hidden; }
+      body.wk-open .duo > .board { grid-template-columns: minmax(0, 1fr) 330px; }
+      .duo .board > .panel { border: 0; border-radius: 0; background: none; }
+      .duo .board > aside { display: flex; flex-direction: column; overflow: hidden; padding: 16px 28px; container-type: inline-size; }
+      .duo .board > div.panel { border-left: 1px solid var(--line); background: #FDF8EC; padding: 14px 16px; }
+      .duo .duo-head { flex-wrap: wrap; gap: 6px; margin: 0; }
+      .duo .duo-head b { font-size: 24px; letter-spacing: .02em; }
+      .duo .duo-head button { min-height: 32px; font-weight: 600; }
+      .duo .duo-presets { flex-wrap: nowrap; }
+      .duo .duo-presets button { padding: 4px 12px; }
+
+      .ns { flex: 1; min-height: 0; display: flex; align-items: center; gap: 40px; cursor: pointer; }
+      .ns-ring { position: relative; flex: none; width: 200px; height: 200px; }
+      .ns-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+      .ns-ring circle { fill: none; stroke: var(--cal-tint); stroke-width: 10; }
+      .ns-ring circle.val { stroke: var(--cal); stroke-linecap: round; }
+      .ns-ring.over circle.val { stroke: var(--danger); }
+      .ns-ring > div { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+      .ns-ring b { font-family: var(--font-num); font-size: 42px; line-height: 1; }
+      .ns-ring small { font-size: 11.5px; color: var(--ink-soft); }
+      .ns-pill { font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: var(--protein-tint); color: var(--protein-dark); white-space: nowrap; }
+      .over > .ns-pill, .over > div > .ns-pill { background: #F9E0DC; color: var(--danger); }
+      .ok > .ns-pill, .ok > div > .ns-pill { background: #EDEECF; color: #626024; }
+      .ns-macros { flex: 1; min-width: 0; display: grid; gap: 20px; }
+      .ns-macro { display: grid; grid-template-columns: 56px 1fr auto; align-items: baseline; gap: 6px 10px; }
+      .ns-label { font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+      .ns-val { font-size: 13px; color: var(--ink-soft); white-space: nowrap; }
+      .ns-val b { font-family: var(--font-num); font-size: 26px; color: var(--ink); margin-right: 1px; }
+      .ns-val small { font-size: 12px; margin-left: 4px; }
+      .ns-bar { grid-column: 1 / -1; position: relative; height: 10px; border-radius: 5px; background: #F3EAD6; overflow: hidden; }
+      .ns-bar i { display: block; height: 100%; border-radius: 5px; background: var(--protein); }
+      .ns-bar u { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(68, 48, 33, .4); }
+      .ns-macro.fat .ns-bar i { background: var(--fat); }
+      .ns-macro.sug .ns-bar i { background: var(--carb); }
+      .ns-macro.over .ns-bar i { background: var(--danger); }
+      .ns-macro.over .ns-val b { color: var(--danger); }
+      @container (max-width: 520px) {
+        .ns { gap: 18px; }
+        .ns-ring { width: 150px; height: 150px; }
+        .ns-ring b { font-size: 30px; }
+        .ns-ring small { font-size: 10px; }
+        .ns-macros { gap: 12px; }
+        .ns-macro { grid-template-columns: 44px 1fr auto; gap: 4px 6px; }
+        .ns-val b { font-size: 20px; }
+        .ns-val small { display: none; }
+      }
+
+      .duo-week { flex: none; }
+      .duo-week .week-dots-grid { padding: 0; background: none; border: 0; }
+
+      /* 紀錄：一筆一行 */
+      .duo .panel h4 { margin: 0 0 4px; font-size: 12px; color: var(--ink-soft); letter-spacing: .08em; }
+      .duo .log-item, .duo .meal-sub-list .log-item { flex-wrap: nowrap; gap: 8px; padding: 6px 0; min-height: 0; }
+      .duo .log-item .log-dot, .duo .log-item .log-main .sub { display: none; }
+      .duo .log-time { font-size: 11.5px; flex: none; width: 36px; }
+      .duo .log-main { flex: 1; min-width: 0; }
+      .duo .log-main .name, .duo .meal-sub-list .log-item .log-main .name { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .duo .log-macros { flex: none; flex-basis: auto; gap: 7px; padding: 0; font-size: 11px; }
+      .duo .log-macros .k { font-size: 13px; min-width: 52px; text-align: right; }
+      .duo .log-macros span:not(.k) { min-width: 28px; text-align: right; }
+      body.wk-open .duo .log-macros span:not(.k), body.wk-open .duo .log-time { display: none; }
+      .duo .meal-count-badge { font-size: 10px; }
+      .duo .meal-head .group-chev { padding: 2px 4px; }
+      .duo .meal-sub-list { margin-left: 4px; }
+      .duo .meal-sub-actions { padding: 2px 0 6px; }
+      .duo .meal-sub-actions button { min-height: 28px; padding-top: 2px; padding-bottom: 2px; font-size: 12px; }
+      .duo .empty { padding: 16px 0; font-size: 13px; }
+      .duo .log-swipe > .log-item { background: #FDF8EC; }
+      .duo-week { width: min(100%, 380px); align-self: center; }
+      .duo-week .wk-bar.no-data { background: #F3EAD6; opacity: .6; }
+    }
+    @media (min-width: 1220px) and (max-height: 820px) {
+      .duo-week { display: none; }
+      .duo .board > aside { padding: 12px 22px; }
+      .ns-ring { width: 160px; height: 160px; }
+      .ns-ring b { font-size: 34px; }
+      .ns-macros { gap: 12px; }
     }
 </style>
 </head>
@@ -5867,6 +5959,30 @@
       var WIDE_MQ = window.matchMedia('(min-width: 1220px)');
       function isDualView() { return WIDE_MQ.matches && canDualPerson(); }
 
+      // 電腦版營養總覽：熱量圓環＋蛋白質／脂肪／糖長條
+      function duoStatsHtml(t, g) {
+        var info = function (v, min, max) {
+          var x = round1(v);
+          if (x > max) return { cls: 'over', text: '超標 ' + round1(x - max) };
+          if (x < min) return { cls: 'under', text: '還差 ' + round1(min - x) };
+          return { cls: 'ok', text: '達標 ✓' };
+        };
+        var pct = function (v, max) { return max > 0 ? Math.max(0, Math.min(100, v / max * 100)) : 0; };
+        var c = info(t.cal, g.calMin, g.cal);
+        var macro = function (key, label, v, min, max) {
+          var i = info(v, min, max);
+          return '<div class="ns-macro ' + key + ' ' + i.cls + '"><span class="ns-label">' + label + '</span>' +
+            '<span class="ns-val"><b>' + round1(v) + '</b>g<small>／' + (min ? min + '–' : '') + max + '</small></span>' +
+            '<span class="ns-pill">' + i.text + (i.cls === 'ok' ? '' : 'g') + '</span>' +
+            '<span class="ns-bar"><i style="width:' + pct(v, max) + '%"></i>' + (min > 0 && max > 0 ? '<u style="left:' + pct(min, max) + '%"></u>' : '') + '</span></div>';
+        };
+        return '<div class="ns-ring ' + c.cls + '"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/>' +
+          (t.cal > 0 ? '<circle class="val" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="' + pct(t.cal, g.cal) + ' 100"/>' : '') + '</svg>' +
+          '<div><b>' + Math.round(t.cal) + '</b><small>' + g.calMin + '–' + g.cal + ' kcal</small><span class="ns-pill">' + c.text + '</span></div></div>' +
+          '<div class="ns-macros">' + macro('pro', '蛋白質', t.protein, g.protein, g.proteinMax) + macro('fat', '脂肪', t.fat, g.fatMin, g.fat) +
+          macro('sug', '糖', t.sugar, g.sugarMin, g.sugar !== undefined ? g.sugar : (g.carb || 0)) + '</div>';
+      }
+
       // 寬螢幕：單一身份的一欄（當日合計＋紀錄）
       function renderPersonColumn(k) {
         var logs = logsForDateAndPerson(k);
@@ -5894,10 +6010,14 @@
           '</div>';
         if (!dual) return '<div class="board"><aside class="panel">' + week + goalHtml + '</aside>' + logsPanel + '</div>';
         var head = '<div class="duo-head"><b>' + escapeHtml(PROFILES[k].name) + '</b>' +
-          '<button type="button" data-act="snack" data-person="' + k + '">可以吃什麼</button>' +
+          (livePresets(k).length > 1 ? '<div class="duo-presets">' + presets + '</div>' : '') +
+          '<button type="button" data-act="goals" data-person="' + k + '">目標</button>' +
+          '<button type="button" data-act="snack" data-person="' + k + '">能吃什麼</button>' +
           '<button type="button" class="primary" data-act="meal" data-person="' + k + '">＋ 記一餐</button></div>';
-        return '<div class="board" data-col="' + k + '"><aside class="panel">' + head + goalHtml + '<h4 style="margin-top:22px">近 7 天</h4>' +
-          week.replace('<h4>近 7 天</h4>', '') + '</aside>' + logsPanel + '</div>';
+        return '<div class="board" data-col="' + k + '"><aside class="panel">' + head +
+          '<div class="ns" data-act="goals" data-person="' + k + '" title="點一下調整目標">' + duoStatsHtml(t, goals) + '</div>' +
+          '<div class="duo-week" title="近 7 天"><div class="week-dots-grid">' + weekColsHtml(k) + '</div></div>' +
+          '</aside>' + logsPanel + '</div>';
       }
 
       // 電腦版：按哪一欄的按鈕就是操作誰，不用另外切換身份
@@ -9512,7 +9632,7 @@
         var all = wkMine();
         var foot = document.querySelector('#secWorkout .wk-foot');
         if (isDualView()) {
-          document.querySelector('#jumpWorkoutBtn span').textContent = '訓練計時';
+          document.querySelector('#jumpWorkoutBtn span').textContent = '運動紀錄';
           foot.style.display = 'none';
           document.getElementById('wkMoveDayBtn').style.display = 'none';
           wkRenderDays(state.workouts.filter(function (w) { return w.date; }));
@@ -10493,7 +10613,7 @@
         var fab = document.getElementById('jumpWorkoutBtn');
         if (fab) fab.addEventListener('click', function (e) {
           e.stopPropagation();
-          if (isDualView() && activeProfile() !== 'A') { setActivePerson('A').then(function () { document.getElementById('jumpTimerBtn').click(); }); return; }
+          if (isDualView()) { fab.classList.toggle('on', document.body.classList.toggle('wk-open')); return; }
           if (activeProfile() === 'A') document.getElementById('jumpTimerBtn').click();
           else openWorkoutSheet(null);
         });
