@@ -5188,8 +5188,6 @@
           if (backendHasWorkouts) {
             state.workouts = mergeById(data.workouts, state.workouts, state.deletedWorkoutIds).map(normalizeWorkout);
             await saveLocalWorkouts();
-            var dupIds = await purgeDuplicateWorkouts();
-            pendingWorkouts = pendingWorkouts.filter(function (w) { return dupIds.indexOf(w.id) === -1; });
           }
           await saveLocalFoods();
           await saveLocalLogs();
@@ -10142,10 +10140,10 @@
         }
       }
 
-      // 同一人、同一天、動作名稱＋次數＋組數相同＝重複。
+      // 同一人、同一天、動作名稱＋重量＋次數＋組數相同＝重複（重量不同就是兩筆）。
       // 有氧一律是 1 組 1 下、時間寫在備註，所以有氧另外要備註相同才算。
       function wkSignature(w) {
-        return JSON.stringify([w.person || 'A', w.date, String(w.name).trim(), w.reps, w.sets, w.part === '有氧' ? w.note : '']);
+        return JSON.stringify([w.person || 'A', w.date, String(w.name).trim(), Number(w.weight) || 0, w.reps, w.sets, w.part === '有氧' ? w.note : '']);
       }
       // 保留順序：標「每手」的重量 > 有填重量 > 有備註；都一樣就留最早建立的（各裝置結果一致）
       function wkBetter(a, b) {
@@ -10153,18 +10151,19 @@
         var d = score(a) - score(b);
         return d ? d > 0 : String(a.id) < String(b.id);
       }
-      // 從清單移除重複項並通知試算表，回傳被刪掉的 id
-      async function purgeDuplicateWorkouts() {
-        var keep = {}, removed = [];
-        state.workouts.forEach(function (w) {
+      // 只在「複製／搬移」時呼叫：拿這次複製或搬過去的紀錄（ids）跟目的地原有的紀錄比，
+      // 一對一去掉重複並通知試算表，回傳被刪掉的 id。平常新增、開啟、同步都不會刪。
+      async function purgeDuplicateWorkouts(ids) {
+        var others = state.workouts.filter(function (w) { return ids.indexOf(w.id) === -1; });
+        var removed = [];
+        state.workouts.filter(function (w) { return ids.indexOf(w.id) !== -1; }).forEach(function (w) {
           var key = wkSignature(w);
-          if (!keep[key] || wkBetter(w, keep[key])) keep[key] = w;
+          var n = others.findIndex(function (o) { return wkSignature(o) === key; });
+          if (n === -1) return;
+          var old = others.splice(n, 1)[0];
+          removed.push(wkBetter(w, old) ? old.id : w.id);
         });
-        state.workouts = state.workouts.filter(function (w) {
-          var ok = keep[wkSignature(w)] === w;
-          if (!ok) removed.push(w.id);
-          return ok;
-        });
+        state.workouts = state.workouts.filter(function (w) { return removed.indexOf(w.id) === -1; });
         if (!removed.length) return removed;
         await markWorkoutsDeleted(removed);
         await saveLocalWorkouts();
@@ -10192,9 +10191,9 @@
       window.wkToast = wkToast;
       window.wkViewDate = function () { return state.currentDate; };
 
-      async function addWorkouts(list) {
+      async function addWorkouts(list, isCopy) {
         list.forEach(function (w) { normalizeWorkout(w); state.workouts.push(w); });
-        var removed = await purgeDuplicateWorkouts();
+        var removed = isCopy ? await purgeDuplicateWorkouts(list.map(function (w) { return w.id; })) : [];
         await persistWorkoutsAndRender();
         if (hasSheet()) {
           list.forEach(function (w) {
@@ -10218,8 +10217,10 @@
       async function updateWorkout(w) {
         normalizeWorkout(w);
         var idx = state.workouts.findIndex(function (x) { return x.id === w.id; });
+        var old = state.workouts[idx];
+        var moved = !!old && (old.date !== w.date || (old.person || 'A') !== w.person);
         if (idx !== -1) state.workouts[idx] = w; else state.workouts.push(w);
-        var removed = await purgeDuplicateWorkouts();
+        var removed = moved ? await purgeDuplicateWorkouts([w.id]) : [];
         await persistWorkoutsAndRender();
         if (hasSheet() && removed.indexOf(w.id) === -1) {
           sheetPost('updateWorkout', Object.assign({}, w)).catch(function (e) { wkSyncFail(e, '更新運動紀錄'); });
@@ -10613,8 +10614,10 @@
         if (!items.length || !confirm('把 ' + wkFmtDateShort(state.currentDate) + ' 的 ' + items.length + ' 筆運動紀錄，從 ' +
           PROFILES[activeProfile()].name + ' 移給 ' + PROFILES[to].name + '？')) return;
         items.forEach(function (w) { w.person = to; });
+        var removed = await purgeDuplicateWorkouts(items.map(function (w) { return w.id; }));
         await persistWorkoutsAndRender();
         if (hasSheet()) items.forEach(function (w) {
+          if (removed.indexOf(w.id) !== -1) return;
           sheetPost('updateWorkout', Object.assign({}, w)).catch(function (e) { wkSyncFail(e, '移動運動紀錄'); });
         });
         wkToast('已移給 ' + PROFILES[to].name);
@@ -10867,7 +10870,7 @@
           return c;
         });
         closeWorkoutCopySheet();
-        await addWorkouts(copies);
+        await addWorkouts(copies, true);
       }
 
       function wireWorkout() {
@@ -10950,9 +10953,6 @@
         wireBottomJumpButtons();
         wireWorkout();
         wireBoard(); // 要在 wireLogList 之後
-
-        // 有接試算表時，等抓回最新資料後才清重複（避免拿舊資料誤刪）
-        if (!hasSheet()) await purgeDuplicateWorkouts();
 
         renderAll();
 
