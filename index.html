@@ -2662,7 +2662,7 @@
     .wk-part-bar i.old { background: var(--protein); opacity: .35; margin-top: 2px; }
     .wk-part-bar b { text-align: right; font-family: var(--font-num); }
     .wk-part-bar b small { font-weight: 400; color: var(--ink-soft); }
-    #wkTrendName { width: 100%; min-height: 40px; font: inherit; padding: 4px 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); }
+    [data-wk-trend] { width: 100%; min-height: 40px; font: inherit; padding: 4px 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); }
     .wk-pr { font-size: 13px; margin: 8px 0 4px; }
     .wk-hist { display: flex; gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13px; font-family: var(--font-num); }
     .wk-hist b { width: 44px; flex: none; }
@@ -3371,6 +3371,19 @@
 
       .food-detail { left: 50%; }
       body .select-bar { bottom: 24px; left: 50%; width: 604px; }
+
+      /* 電腦版：兩人上下分開，不用切換身份 */
+      .profile-tabs { display: none; }
+      .duo { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .duo > .board { height: auto; min-height: 0; }
+      .duo-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+      .duo-head b { font-size: 20px; margin-right: auto; }
+      .duo-head button { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+      .duo-head button.primary { background: var(--protein-dark); border-color: var(--protein-dark); color: #fff; }
+      .wk-person { grid-column: 1 / -1; min-width: 0; }
+      .wk-person + .wk-person { margin-top: 12px; padding-top: 14px; border-top: 2px solid var(--line); }
+      .wk-person .duo-head { flex-wrap: wrap; }
+      .wk-person .wk-summary { margin-bottom: 10px; }
     }
 </style>
 </head>
@@ -5296,7 +5309,7 @@
         renderWeekDotsGrid();
         renderLogList(); // 目標改了，看板也要跟著更新
         var who = ' · ' + PROFILES[activeProfile()].name;
-        document.querySelector('#secWorkout h2').textContent = '運動紀錄' + who;
+        document.querySelector('#secWorkout h2').textContent = '運動紀錄' + (isDualView() ? '' : who);
         document.querySelector('#secSnackNow h2').textContent = '🍪 現在可以吃什麼' + who;
         document.querySelector('#blockGoal .goal-head-title').firstChild.textContent = '今日目標' + who + ' · ';
       }
@@ -5850,6 +5863,10 @@
         }).join('');
       }
 
+      // 電腦版（寬螢幕）兩人上下同時顯示
+      var WIDE_MQ = window.matchMedia('(min-width: 1220px)');
+      function isDualView() { return WIDE_MQ.matches && canDualPerson(); }
+
       // 寬螢幕：單一身份的一欄（當日合計＋紀錄）
       function renderPersonColumn(k) {
         var logs = logsForDateAndPerson(k);
@@ -5866,15 +5883,21 @@
           return '<button type="button" class="' + (pr.id === curId ? 'on' : '') + '" data-act="preset" data-person="' + k + '" data-id="' + escapeHtml(pr.id) + '">' + escapeHtml(pr.name) + '</button>';
         }).join('');
         var legend = document.querySelector('#blockGoal .week-dots-legend');
-        return '<div class="board"><aside class="panel"><h4>近 7 天</h4><div class="week-dots-grid">' + weekColsHtml(k) + '</div>' +
-          (legend ? legend.outerHTML : '') +
-          '<h4>今日目標</h4>' +
+        var dual = isDualView();
+        var week = '<h4>近 7 天</h4><div class="week-dots-grid">' + weekColsHtml(k) + '</div>' + (legend ? legend.outerHTML : '');
+        var goalHtml = '<h4>今日目標</h4>' +
           '<div class="duo-presets">' + presets + '</div>' +
           '<div class="goal-compact duo-goal">' + buildGoalCompactHtml(t, goals) + '</div>' +
-          '<button type="button" class="link" data-act="goals" data-person="' + k + '">調整目標</button></aside>' +
-          '<div class="panel"><h4>飲食紀錄　' + logs.length + ' 筆</h4>' +
+          '<button type="button" class="link" data-act="goals" data-person="' + k + '">調整目標</button>';
+        var logsPanel = '<div class="panel"><h4>飲食紀錄　' + logs.length + ' 筆</h4>' +
           (logs.length ? logEntriesHtml(logs) : '<div class="empty">這天還沒有紀錄，按「記一餐」開始。</div>') +
-          '</div></div>';
+          '</div>';
+        if (!dual) return '<div class="board"><aside class="panel">' + week + goalHtml + '</aside>' + logsPanel + '</div>';
+        var head = '<div class="duo-head"><b>' + escapeHtml(PROFILES[k].name) + '</b>' +
+          '<button type="button" data-act="snack" data-person="' + k + '">可以吃什麼</button>' +
+          '<button type="button" class="primary" data-act="meal" data-person="' + k + '">＋ 記一餐</button></div>';
+        return '<div class="board" data-col="' + k + '"><aside class="panel">' + head + goalHtml + '<h4 style="margin-top:22px">近 7 天</h4>' +
+          week.replace('<h4>近 7 天</h4>', '') + '</aside>' + logsPanel + '</div>';
       }
 
       // 電腦版：按哪一欄的按鈕就是操作誰，不用另外切換身份
@@ -5901,6 +5924,21 @@
         }
       }
       function wireBoard() {
+        // 點某一人欄位裡的東西，後續的編輯／刪除／新增就算那個人的（在其他監聽器之前先切好）
+        document.addEventListener('click', function (e) {
+          if (!isDualView()) return;
+          var col = e.target.closest('[data-col]');
+          if (!col || e.target.closest('[data-act]')) return; // data-act 按鈕由 setActivePerson 處理
+          var k = col.getAttribute('data-col');
+          if (state.settings.profile === k) return;
+          exitAllLogModes();
+          state.rowActions = null;
+          state.settings.profile = k;
+          state.batchPerson = null;
+          state.manualPerson = null;
+          saveLocalSettings();
+        }, true);
+        WIDE_MQ.addEventListener('change', function () { renderAll(); });
         document.getElementById('logList').addEventListener('click', function (e) {
           var btn = e.target.closest('[data-act]');
           if (!btn) return;
@@ -5925,7 +5963,12 @@
         var el = document.getElementById('logList');
         renderLogSelectBar();
         document.getElementById('logCount').textContent = state.currentDate;
-        el.innerHTML = renderPersonColumn(activeProfile());
+        // 重畫時保留各區塊的捲動位置
+        var tops = Array.prototype.map.call(el.querySelectorAll('.duo .panel'), function (c) { return c.scrollTop; });
+        el.innerHTML = isDualView()
+          ? '<div class="duo">' + PROFILE_ORDER.map(renderPersonColumn).join('') + '</div>'
+          : renderPersonColumn(activeProfile());
+        Array.prototype.forEach.call(el.querySelectorAll('.duo .panel'), function (c, i) { c.scrollTop = tops[i] || 0; });
 
         // checkbox 的「部分選取」樣式（indeterminate）沒辦法用 HTML 屬性表示，要用 JS 補上。
         el.querySelectorAll('[data-indeterminate="1"]').forEach(function (cb) { cb.indeterminate = true; });
@@ -7074,6 +7117,7 @@
       }
       var otherCount = 0, noticeTimer = null;
       function noticeOther(person) {
+        if (isDualView()) return;
         var el = document.getElementById('otherNotice');
         if (!el) {
           el = document.createElement('button');
@@ -7573,7 +7617,7 @@
         var p = activeProfile();
         var datesWithLogs = {};
         state.logs.forEach(function (l) {
-          if ((l.person || 'A') === p && l.date) datesWithLogs[l.date] = true;
+          if ((isDualView() || (l.person || 'A') === p) && l.date) datesWithLogs[l.date] = true;
         });
 
         var firstWeekday = new Date(year, monthIndex, 1).getDay(); // 0=週日
@@ -9392,15 +9436,15 @@
           '</div>';
       }
 
-      function workoutsForCurrentDate() {
-        var p = activeProfile();
+      function workoutsForCurrentDate(who) {
+        var p = who || activeProfile();
         return state.workouts.filter(function (w) {
           return w.date === state.currentDate && (w.person || 'A') === p;
         }).sort(wkByOrder);
       }
 
-      function wkMine() {
-        var p = activeProfile();
+      function wkMine(who) {
+        var p = who || activeProfile();
         return state.workouts.filter(function (w) { return (w.person || 'A') === p && w.date; });
       }
       function wkAddDays(dateStr, n) { var d = wkDateObj(dateStr); d.setDate(d.getDate() + n); return fmtDate(d); }
@@ -9466,6 +9510,17 @@
         var sumEl = document.getElementById('wkSummary');
         if (!listEl || !sumEl) return;
         var all = wkMine();
+        var foot = document.querySelector('#secWorkout .wk-foot');
+        if (isDualView()) {
+          document.querySelector('#jumpWorkoutBtn span').textContent = '訓練計時';
+          foot.style.display = 'none';
+          document.getElementById('wkMoveDayBtn').style.display = 'none';
+          wkRenderDays(state.workouts.filter(function (w) { return w.date; }));
+          wkRenderTrend();
+          sumEl.innerHTML = '';
+          listEl.innerHTML = PROFILE_ORDER.map(wkPersonHtml).join('');
+          return;
+        }
         document.querySelector('#jumpWorkoutBtn span').textContent = activeProfile() === 'A' ? '訓練計時' : '新增運動';
         var timerOnly = activeProfile() === 'A';
         document.getElementById('wkCopyOpenBtn').style.display = timerOnly ? 'none' : '';
@@ -9482,11 +9537,33 @@
           listEl.innerHTML = '<div class="empty wk-span">' + wkFmtDateShort(state.currentDate) + ' 還沒有運動紀錄。<br>' + (activeProfile() === 'A' ? '按下方「訓練計時」開始訓練。' : '按「＋ 新增運動」，或直接複製以前的訓練。') + '</div>';
           return;
         }
+        sumEl.innerHTML = wkSummaryHtml(items);
+        listEl.innerHTML = wkCardsHtml(items, all);
+      }
+
+      function wkSummaryHtml(items) {
         var st = wkStats(items);
         var cell = function (v, label) { return '<div><b>' + v + '</b><span>' + label + '</span></div>'; };
-        sumEl.innerHTML = cell(st.exercises, '動作') + cell(st.sets, '組') + cell(st.reps, '下') +
+        return cell(st.exercises, '動作') + cell(st.sets, '組') + cell(st.reps, '下') +
           cell(Math.round(st.volume).toLocaleString('en-US'), '訓練量 kg');
+      }
 
+      // 電腦版：一個人一段
+      function wkPersonHtml(k) {
+        var items = workoutsForCurrentDate(k);
+        var btn = function (act, label, cls) { return '<button type="button" class="' + (cls || '') + '" data-wk-act="' + act + '">' + label + '</button>'; };
+        // 150 只用訓練計時；177 用新增表單
+        var btns = k === 'A' ? btn('timer', '訓練計時', 'primary') : btn('copy', '複製過去') + btn('add', '＋ 新增運動', 'primary');
+        var other = PROFILE_ORDER.filter(function (x) { return x !== k; })[0];
+        return '<div class="wk-person" data-col="' + k + '"><div class="duo-head"><b>' + escapeHtml(PROFILES[k].name) + '</b>' + btns + '</div>' +
+          (items.length
+            ? '<div class="wk-summary">' + wkSummaryHtml(items) + '</div><div class="wk-list">' + wkCardsHtml(items, wkMine(k)) + '</div>' +
+              '<div class="btn-row" style="justify-content:center;">' + btn('move', '填錯人？這天全部移給 ' + escapeHtml(PROFILES[other].name), 'btn btn-ghost') + '</div>'
+            : '<div class="empty">這天沒有運動紀錄。</div>') +
+          '</div>';
+      }
+
+      function wkCardsHtml(items, all) {
         // 依部位分組，部位的先後順序＝它第一次出現的順序。
         var partOrder = [], byPart = {};
         items.forEach(function (w) {
@@ -9495,13 +9572,13 @@
           byPart[p].push(w);
         });
         // 同部位排在一起
-        listEl.innerHTML = partOrder.map(function (p) {
+        return partOrder.map(function (p) {
           return byPart[p].map(function (w) { return wkCardHtml(w, all); }).join('');
         }).join('');
       }
 
       // ---------- 趨勢 ----------
-      var wkTrend = { weeks: 8, metric: 'sets', name: '' };
+      var wkTrend = { weeks: 8, metric: 'sets', names: {} };
 
       function wkBarSvg(rows) {
         var W = 340, H = 150, n = rows.length, step = W / n, bw = Math.min(28, step * 0.62);
@@ -9540,8 +9617,17 @@
         var el = document.getElementById('wkTrendPane');
         var sec = document.getElementById('secWorkout');
         if (!el || sec.getAttribute('data-tab') !== 'trend') return;
-        var all = wkMine().filter(function (w) { return w.date <= todayStr(); });
-        if (!all.length) { el.innerHTML = '<div class="empty">還沒有運動紀錄，記幾次之後這裡就會出現趨勢。</div>'; return; }
+        el.innerHTML = isDualView()
+          ? PROFILE_ORDER.map(function (k) {
+              return '<div class="wk-person" data-col="' + k + '"><div class="duo-head"><b>' + escapeHtml(PROFILES[k].name) + '</b></div>' + wkTrendHtml(k) + '</div>';
+            }).join('')
+          : wkTrendHtml(activeProfile());
+      }
+
+      function wkTrendHtml(who) {
+        var all = wkMine(who).filter(function (w) { return w.date <= todayStr(); });
+        if (!all.length) return '<div class="empty">還沒有運動紀錄，記幾次之後這裡就會出現趨勢。</div>';
+        var picked = wkTrend.names[who];
 
         // 每週
         var thisMon = wkMonday(todayStr()), weeks = [];
@@ -9584,8 +9670,8 @@
         all.forEach(function (w) { var k = wkKey(w); if (k) { (count[k] = count[k] || {})[w.date] = 1; } });
         var names = Object.keys(count).sort(function (a, b) { return Object.keys(count[b]).length - Object.keys(count[a]).length || a.localeCompare(b); });
         if (names.length) {
-          if (names.indexOf(wkTrend.name) === -1) wkTrend.name = names[0];
-          var mine = all.filter(function (w) { return wkKey(w) === wkTrend.name; }).sort(function (a, b) { return a.date.localeCompare(b.date); });
+          if (names.indexOf(picked) === -1) picked = names[0];
+          var mine = all.filter(function (w) { return wkKey(w) === picked; }).sort(function (a, b) { return a.date.localeCompare(b.date); });
           var latest = mine[mine.length - 1];
           var weighted = mine.some(function (w) { return w.weight; });
           var half = latest.weightMode === 'perHand' ? 2 : 1;
@@ -9605,8 +9691,8 @@
           var unit = weighted ? (half === 2 ? 'kg／手' : 'kg') : '下';
           var best = pts.reduce(function (m, p) { return p.v >= m.v ? p : m; }, pts[0]);
           var diff = pts[pts.length - 1].v - pts[0].v;
-          html += '<section><h3 class="wk-h">單一動作進步</h3><select id="wkTrendName">' + names.map(function (n) {
-            return '<option value="' + escapeHtml(n) + '"' + (n === wkTrend.name ? ' selected' : '') + '>' + escapeHtml(n) + '（' + Object.keys(count[n]).length + ' 次）</option>';
+          html += '<section><h3 class="wk-h">單一動作進步</h3><select data-wk-trend="' + who + '">' + names.map(function (n) {
+            return '<option value="' + escapeHtml(n) + '"' + (n === picked ? ' selected' : '') + '>' + escapeHtml(n) + '（' + Object.keys(count[n]).length + ' 次）</option>';
           }).join('') + '</select>' +
             '<p class="wk-pr">最佳 <b>' + wkFmtNum(best.v) + ' ' + unit + '</b>（' + best.label + '）' +
             (pts.length > 1 ? '　從第一次到現在 <b>' + (diff > 0 ? '+' : '') + wkFmtNum(diff) + ' ' + unit + '</b>' : '　再記一次就能看到變化') + '</p>' +
@@ -9618,7 +9704,7 @@
               }).join('<br>') + '</span></div>';
             }).join('') + '</section>';
         }
-        el.innerHTML = html;
+        return html;
       }
 
       function wireWorkoutTabs() {
@@ -9637,7 +9723,8 @@
           else if (t.dataset.wkWeeks) { wkTrend.weeks = Number(t.dataset.wkWeeks); wkRenderTrend(); }
         });
         sec.addEventListener('change', function (e) {
-          if (e.target.id === 'wkTrendName') { wkTrend.name = e.target.value; wkRenderTrend(); }
+          var who = e.target.getAttribute('data-wk-trend');
+          if (who) { wkTrend.names[who] = e.target.value; wkRenderTrend(); }
         });
       }
 
@@ -10406,6 +10493,7 @@
         var fab = document.getElementById('jumpWorkoutBtn');
         if (fab) fab.addEventListener('click', function (e) {
           e.stopPropagation();
+          if (isDualView() && activeProfile() !== 'A') { setActivePerson('A').then(function () { document.getElementById('jumpTimerBtn').click(); }); return; }
           if (activeProfile() === 'A') document.getElementById('jumpTimerBtn').click();
           else openWorkoutSheet(null);
         });
@@ -10424,6 +10512,16 @@
         var down = null;
         listEl.addEventListener('pointerdown', function (e) { down = { x: e.clientX, y: e.clientY }; });
         listEl.addEventListener('click', function (e) {
+          var act = e.target.closest('[data-wk-act]');
+          if (act) {
+            e.stopPropagation();
+            var a = act.getAttribute('data-wk-act');
+            if (a === 'timer') document.getElementById('jumpTimerBtn').click();
+            else if (a === 'add') openWorkoutSheet(null);
+            else if (a === 'copy') openWorkoutCopySheet();
+            else if (a === 'move') wkMoveDay();
+            return;
+          }
           var del = e.target.closest('[data-swipe-delete]');
           if (del) {
             var id = del.getAttribute('data-swipe-delete');
