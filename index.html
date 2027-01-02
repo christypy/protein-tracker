@@ -3406,15 +3406,30 @@
       .duo .board > div.panel { border-left: 1px solid var(--line); background: #FDF8EC; padding: 14px 16px; }
       .duo .duo-head { flex-wrap: wrap; gap: 6px; margin: 0; }
       .duo .duo-head b { font-size: 24px; letter-spacing: .02em; }
-      .duo .duo-head button { min-height: 32px; font-weight: 600; }
+      .duo .duo-head button:not(.preset-switch) { min-height: 32px; font-weight: 600; }
+      .duo .duo-head .preset-switch { min-height: 0; padding: 3px; font-size: 13px; font-weight: 600; margin-right: 4px; }
+      .duo .preset-switch .lbl { padding: 4px 14px; }
+      .duo-more { position: relative; }
+      .duo-more summary { list-style: none; width: 34px; height: 32px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; font-weight: 700; }
+      .duo-more summary::-webkit-details-marker { display: none; }
+      .duo-more > div { position: absolute; right: 0; top: 38px; z-index: 5; min-width: 150px; padding: 6px; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 6px 24px rgba(43, 38, 33, .18); }
+      .duo .duo-more > div button { border: 0; border-radius: 10px; text-align: left; }
+      .duo-tpl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+      .duo-tpl > span { font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+      .duo-tpl > small { font-size: 12px; color: var(--ink-soft); }
+      .duo-tpl button { min-height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--protein-tint); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+      .duo-tpl button.mode { background: none; color: var(--protein-dark); text-decoration: underline; font-weight: 500; }
+      .duo-tpl button.del { margin-left: -4px; padding: 0 9px; background: #F9E0DC; color: var(--danger); }
       .duo .duo-presets { flex-wrap: nowrap; }
       .duo .duo-presets button { padding: 4px 12px; }
 
       .ns { flex: 1; min-height: 0; display: flex; align-items: center; gap: 40px; cursor: pointer; }
       .ns-ring { position: relative; flex: none; width: 200px; height: 200px; }
       .ns-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-      .ns-ring circle { fill: none; stroke: var(--cal-tint); stroke-width: 10; }
-      .ns-ring circle.val { stroke: var(--cal); stroke-linecap: round; }
+      .ns-ring circle { fill: none; stroke: #EDEECF; stroke-width: 11; }
+      .ns-ring circle.val { stroke: var(--protein); stroke-linecap: round; }
+      .ns-ring em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+      .ns-ring b i { font-style: normal; font-size: .45em; margin-left: 1px; }
       .ns-ring.over circle.val { stroke: var(--danger); }
       .ns-ring > div { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
       .ns-ring b { font-family: var(--font-num); font-size: 42px; line-height: 1; }
@@ -3431,6 +3446,7 @@
       .ns-bar { grid-column: 1 / -1; position: relative; height: 10px; border-radius: 5px; background: #F3EAD6; overflow: hidden; }
       .ns-bar i { display: block; height: 100%; border-radius: 5px; background: var(--protein); }
       .ns-bar u { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(68, 48, 33, .4); }
+      .ns-macro.cal .ns-bar i { background: var(--cal); }
       .ns-macro.fat .ns-bar i { background: var(--fat); }
       .ns-macro.sug .ns-bar i { background: var(--carb); }
       .ns-macro.over .ns-bar i { background: var(--danger); }
@@ -3459,7 +3475,10 @@
       .duo .log-macros { flex: none; flex-basis: auto; gap: 7px; padding: 0; font-size: 11px; }
       .duo .log-macros .k { font-size: 13px; min-width: 52px; text-align: right; }
       .duo .log-macros span:not(.k) { min-width: 28px; text-align: right; }
-      body.wk-open .duo .log-macros span:not(.k), body.wk-open .duo .log-time { display: none; }
+      .duo .log-macros .p { order: -1; font-size: 14px; font-weight: 800; color: #626024; min-width: 44px; }
+      .duo .log-macros .k { font-size: 12px; font-weight: 500; }
+      body.wk-open .duo .log-macros .f, body.wk-open .duo .log-macros .s, body.wk-open .duo .log-time { display: none; }
+      .duo-week .wk-bar:nth-child(2) { order: -1; }
       .duo .meal-count-badge { font-size: 10px; }
       .duo .meal-head .group-chev { padding: 2px 4px; }
       .duo .meal-sub-list { margin-left: 4px; }
@@ -5704,7 +5723,7 @@
           var pendingPct = max > 0 ? (pendingAmt / max) * 100 : 0;
           var tick = (max > 0 && min > 0) ? '<i class="gc-min-tick" style="left:' + Math.min(100, (min / max) * 100).toFixed(0) + '%;"></i>' : '';
           var remainLine = over ? ('超標 ' + round1(total - max) + '<small>' + unit + '</small>')
-            : (below ? ('距下限 ' + round1(min - total) + '<small>' + unit + '</small>')
+            : (below ? ('剩餘 ' + round1(min - total) + '<small>' + unit + '</small>')
               : ('範圍內 ✓'));
           var cls = over ? ' over' : (below ? '' : ' done');
           return '<div class="goal-compact-item' + cls + '">' +
@@ -5964,23 +5983,53 @@
         var info = function (v, min, max) {
           var x = round1(v);
           if (x > max) return { cls: 'over', text: '超標 ' + round1(x - max) };
-          if (x < min) return { cls: 'under', text: '還差 ' + round1(min - x) };
+          if (x < min) return { cls: 'under', text: '剩餘 ' + round1(min - x) };
+          if (!min) return { cls: 'ok', text: '剩餘 ' + round1(max - x) };
           return { cls: 'ok', text: '達標 ✓' };
         };
         var pct = function (v, max) { return max > 0 ? Math.max(0, Math.min(100, v / max * 100)) : 0; };
-        var c = info(t.cal, g.calMin, g.cal);
-        var macro = function (key, label, v, min, max) {
+        var c = info(t.protein, g.protein, g.proteinMax);
+        var macro = function (key, label, v, min, max, unit) {
+          unit = unit || 'g';
           var i = info(v, min, max);
           return '<div class="ns-macro ' + key + ' ' + i.cls + '"><span class="ns-label">' + label + '</span>' +
-            '<span class="ns-val"><b>' + round1(v) + '</b>g<small>／' + (min ? min + '–' : '') + max + '</small></span>' +
-            '<span class="ns-pill">' + i.text + (i.cls === 'ok' ? '' : 'g') + '</span>' +
+            '<span class="ns-val"><b>' + round1(v) + '</b>' + unit + '<small>／' + (min ? min + '–' : '') + max + '</small></span>' +
+            '<span class="ns-pill">' + i.text + (i.text.indexOf('✓') > -1 ? '' : unit) + '</span>' +
             '<span class="ns-bar"><i style="width:' + pct(v, max) + '%"></i>' + (min > 0 && max > 0 ? '<u style="left:' + pct(min, max) + '%"></u>' : '') + '</span></div>';
         };
         return '<div class="ns-ring ' + c.cls + '"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/>' +
-          (t.cal > 0 ? '<circle class="val" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="' + pct(t.cal, g.cal) + ' 100"/>' : '') + '</svg>' +
-          '<div><b>' + Math.round(t.cal) + '</b><small>' + g.calMin + '–' + g.cal + ' kcal</small><span class="ns-pill">' + c.text + '</span></div></div>' +
-          '<div class="ns-macros">' + macro('pro', '蛋白質', t.protein, g.protein, g.proteinMax) + macro('fat', '脂肪', t.fat, g.fatMin, g.fat) +
+          (t.protein > 0 ? '<circle class="val" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="' + pct(t.protein, g.proteinMax) + ' 100"/>' : '') + '</svg>' +
+          '<div><em>蛋白質</em><b>' + round1(t.protein) + '<i>g</i></b><small>' + g.protein + '–' + g.proteinMax + ' g</small><span class="ns-pill">' + c.text + (c.text.indexOf('✓') > -1 ? '' : 'g') + '</span></div></div>' +
+          '<div class="ns-macros">' + macro('cal', '熱量', Math.round(t.cal), g.calMin, g.cal, 'kcal') + macro('fat', '脂肪', t.fat, g.fatMin, g.fat) +
           macro('sug', '糖', t.sugar, g.sugarMin, g.sugar !== undefined ? g.sugar : (g.carb || 0)) + '</div>';
+      }
+
+      // 兩個目標方案＝一個開關（例如 沒運動／運動）
+      function duoSwitchHtml(k, curId) {
+        var two = livePresets(k).slice(0, 2);
+        if (two.length < 2) return '';
+        var right = curId === two[1].id;
+        return '<button type="button" class="preset-switch' + (right ? ' right' : '') + '" role="switch" aria-checked="' + right +
+          '" data-act="preset" data-person="' + k + '" data-id="' + escapeHtml(two[right ? 0 : 1].id) + '"><span class="knob"></span>' +
+          '<span class="lbl' + (right ? '' : ' on') + '">' + escapeHtml(two[0].name) + '</span>' +
+          '<span class="lbl' + (right ? ' on' : '') + '">' + escapeHtml(two[1].name) + '</span></button>';
+      }
+
+      // 模板直接列在卡片上：點一下帶入這個人的一餐；按「編輯」後點名稱改內容
+      var duoTplEditing = false;
+      function duoTemplatesHtml(k) {
+        var list = (state.templates || []).filter(function (t) { return !t.deleted; });
+        var act = function (a, t, label, cls) {
+          return '<button type="button" class="' + (cls || '') + '" data-act="' + a + '" data-person="' + k + '" data-id="' + escapeHtml(t) + '">' + label + '</button>';
+        };
+        return '<div class="duo-tpl' + (duoTplEditing ? ' editing' : '') + '"><span>模板</span>' +
+          (list.length
+            ? list.map(function (t) {
+                return act(duoTplEditing ? 'tpl-open' : 'tpl', t.id, (duoTplEditing ? '✎ ' : '＋ ') + escapeHtml(t.name)) +
+                  (duoTplEditing ? act('tpl-del', t.id, '✕', 'del') : '');
+              }).join('') + act('tpl-mode', '', duoTplEditing ? '完成' : '編輯', 'mode')
+            : '<small>展開紀錄裡的「這一餐」按「存成模板」，就會出現在這裡</small>') +
+          '</div>';
       }
 
       // 寬螢幕：單一身份的一欄（當日合計＋紀錄）
@@ -6010,11 +6059,12 @@
           '</div>';
         if (!dual) return '<div class="board"><aside class="panel">' + week + goalHtml + '</aside>' + logsPanel + '</div>';
         var head = '<div class="duo-head"><b>' + escapeHtml(PROFILES[k].name) + '</b>' +
-          (livePresets(k).length > 1 ? '<div class="duo-presets">' + presets + '</div>' : '') +
-          '<button type="button" data-act="goals" data-person="' + k + '">目標</button>' +
-          '<button type="button" data-act="snack" data-person="' + k + '">能吃什麼</button>' +
+          duoSwitchHtml(k, curId) +
+          '<details class="duo-more"><summary aria-label="更多">⋯</summary><div>' +
+          '<button type="button" data-act="goals" data-person="' + k + '">調整目標</button>' +
+          '<button type="button" data-act="snack" data-person="' + k + '">現在能吃什麼</button></div></details>' +
           '<button type="button" class="primary" data-act="meal" data-person="' + k + '">＋ 記一餐</button></div>';
-        return '<div class="board" data-col="' + k + '"><aside class="panel">' + head +
+        return '<div class="board" data-col="' + k + '"><aside class="panel">' + head + duoTemplatesHtml(k) +
           '<div class="ns" data-act="goals" data-person="' + k + '" title="點一下調整目標">' + duoStatsHtml(t, goals) + '</div>' +
           '<div class="duo-week" title="近 7 天"><div class="week-dots-grid">' + weekColsHtml(k) + '</div></div>' +
           '</aside>' + logsPanel + '</div>';
@@ -6022,7 +6072,7 @@
 
       // 電腦版：按哪一欄的按鈕就是操作誰，不用另外切換身份
       async function setActivePerson(k) {
-        if (state.settings.profile === k) return;
+        if (state.settings.profile === k && !isDualView()) return; // 並排時標題可能還停在另一人，一律重畫
         state.settings.profile = k;
         state.batchPerson = null;
         state.manualPerson = null;
@@ -6031,9 +6081,25 @@
       }
       async function runColumnAction(btn) {
         var act = btn.getAttribute('data-act'), id = btn.getAttribute('data-id');
+        if (act === 'tpl-mode') { duoTplEditing = !duoTplEditing; renderLogList(); return; }
+        if (act === 'tpl-open' || act === 'tpl-del') {
+          var tpl = state.templates.find(function (x) { return x.id === id; });
+          if (!tpl) return;
+          if (act === 'tpl-open') await sortTemplateItems(tpl);
+          else if (confirm('刪除模板「' + tpl.name + '」？')) await removeTemplate(tpl);
+          return;
+        }
         await setActivePerson(btn.getAttribute('data-person'));
         if (act === 'meal') document.getElementById('jumpAddMealBtn').click();
         else if (act === 'snack') document.getElementById('jumpSnackBtn').click();
+        else if (act === 'tpl') {
+          document.getElementById('jumpAddMealBtn').click();
+          document.querySelector('#foodModeSeg [data-food-mode="pick"]').click();
+          document.getElementById('tplBar').classList.remove('editing');
+          renderTemplates();
+          var chip = document.querySelector('#tplBar [data-tpl="' + id + '"]');
+          if (chip) chip.click();
+        }
         else if (act === 'wk-open') document.getElementById('jumpWorkoutBtn').click();
         else if (act === 'wk-add') openWorkoutSheet(null);
         else if (act === 'wk-edit') openWorkoutSheet(state.workouts.find(function (w) { return w.id === id; }));
@@ -6059,6 +6125,11 @@
           saveLocalSettings();
         }, true);
         WIDE_MQ.addEventListener('change', function () { renderAll(); });
+        document.addEventListener('click', function (e) {
+          Array.prototype.forEach.call(document.querySelectorAll('.duo-more[open]'), function (d) {
+            if (!d.contains(e.target)) d.open = false;
+          });
+        }, true);
         document.getElementById('logList').addEventListener('click', function (e) {
           var btn = e.target.closest('[data-act]');
           if (!btn) return;
@@ -7147,6 +7218,7 @@
         }).join('');
         if (el.innerHTML) el.insertAdjacentHTML('beforeend', '<button type="button" class="tpl-edit">' + (el.classList.contains('editing') ? '完成' : '編輯') + '</button>' + (el.classList.contains('editing') ? '<span class="hint" style="flex-basis:100%;margin:0">點模板名稱可調整食材順序</span>' : ''));
         else el.classList.remove('editing');
+        if (isDualView()) renderLogList();
       }
       async function loadTemplates() {
         if (state.templates) return;
@@ -7178,21 +7250,29 @@
         renderTemplates();
         for (var i = 0; i < push.length; i++) await pushTemplate(push[i]);
       }
-      // 編輯模式點模板名稱：用 ↑↓ 調整食材順序
+      // 編輯模式點模板名稱：改克數、移除品項、↑↓ 調整順序
       async function sortTemplateItems(t) {
-        var items = t.items.slice();
+        var items = t.items.map(function (it) { return Object.assign({}, it); });
         function rows() {
           return items.map(function (it, i) {
             var f = state.foods.find(function (x) { return x.id === it.foodId; });
-            return '<div class="sort-row"><span>' + escapeHtml(f ? f.name : '（食材已刪除）') + ' <small>' + it.grams + 'g</small></span>' +
+            return '<div class="sort-row"><span>' + escapeHtml(f ? f.name : '（食材已刪除）') + '</span>' +
+              '<input type="number" min="0" step="any" value="' + it.grams + '" data-grams="' + i + '" aria-label="克數" style="width:76px">g' +
               '<button type="button" data-move="-1" data-at="' + i + '" aria-label="上移"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
-              '<button type="button" data-move="1" data-at="' + i + '" aria-label="下移"' + (i === items.length - 1 ? ' disabled' : '') + '>↓</button></div>';
+              '<button type="button" data-move="1" data-at="' + i + '" aria-label="下移"' + (i === items.length - 1 ? ' disabled' : '') + '>↓</button>' +
+              '<button type="button" data-drop="' + i + '" aria-label="移除"' + (items.length === 1 ? ' disabled' : '') + '>✕</button></div>';
           }).join('');
         }
-        var done = popup('調整「' + t.name + '」的順序', '<div id="sortList">' + rows() + '</div>',
-          [{ label: '儲存順序', primary: true, get: function () { return items; } }]);
+        var done = popup('編輯模板「' + t.name + '」', '<div id="sortList">' + rows() + '</div>',
+          [{ label: '儲存', primary: true, get: function () { return items.filter(function (it) { return Number(it.grams) > 0; }); } }]);
         var list = document.getElementById('sortList');
+        list.addEventListener('input', function (e) {
+          var i = e.target.getAttribute('data-grams');
+          if (i !== null) items[Number(i)].grams = Number(e.target.value) || 0;
+        });
         list.addEventListener('click', function (e) {
+          var drop = e.target.closest('[data-drop]');
+          if (drop) { items.splice(Number(drop.getAttribute('data-drop')), 1); list.innerHTML = rows(); return; }
           var btn = e.target.closest('[data-move]');
           if (!btn) return;
           var i = Number(btn.getAttribute('data-at')), j = i + Number(btn.getAttribute('data-move'));
@@ -7200,7 +7280,7 @@
           list.innerHTML = rows();
         });
         var result = await done;
-        if (!result) return;
+        if (!result || !result.length) return;
         // 等待期間可能同步過，重新找一次目前的模板
         var cur = state.templates.find(function (x) { return x.id === t.id; });
         if (!cur || cur.deleted) return;
@@ -8307,7 +8387,7 @@
         var cal = Math.round(goals.cal - totals.cal - pending.cal);
         var protein = round1(goals.protein - totals.protein - pending.protein);
         el.textContent = (cal >= 0 ? '熱量還可吃 ' + cal : '熱量超過 ' + (-cal)) + ' kcal · ' +
-          (protein > 0 ? '蛋白質還差 ' + protein + 'g' : '蛋白質已達標');
+          (protein > 0 ? '蛋白質剩餘 ' + protein + 'g' : '蛋白質已達標');
         document.getElementById('tabPickCount').textContent = state.batch.length || '';
         document.getElementById('tabManualCount').textContent = state.manualBatch.length || '';
       }
